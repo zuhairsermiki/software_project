@@ -70,10 +70,12 @@ PDF workflows can still be used, but DOCX/TXT conversion will not be available.
 
 ## Saved Q&A and follow-up context
 
-Each document's questions and answers are saved locally and shown as a
+Each document's questions and answers are saved locally. Hub shows the saved
+conversation history across documents; selecting an entry opens that document's
 complete transcript in Ask QA, including page, timestamp, response time, and
-whether the adapter was used. Selecting pages again does not erase the Q&A
-transcript.
+whether the adapter was used. The frontend loads this list from
+`GET /api/history/conversations`. Selecting pages again does not erase the
+Q&A transcript.
 
 Follow-up questions currently receive up to the four most recent saved
 question/answer pairs for that same document. This is recency-based context,

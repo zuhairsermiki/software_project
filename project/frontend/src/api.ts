@@ -8,6 +8,19 @@ export interface DocumentSummary {
   updated_at: string;
 }
 
+export interface SavedConversation {
+  answer_id: string;
+  document_id: string;
+  filename: string;
+  question: string;
+  answer: string;
+  page_number: number;
+  response_time_seconds: number;
+  use_adapter: boolean;
+  flagged_for_review: boolean;
+  created_at: string;
+}
+
 export interface AppSettings {
   use_adapter: boolean;
   max_new_tokens: number;
@@ -158,6 +171,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getHistory(): Promise<DocumentSummary[]> {
   return request("/history");
+}
+
+export function getConversationHistory(): Promise<SavedConversation[]> {
+  return request("/history/conversations");
 }
 
 export function getRecord(id: string): Promise<HistoryRecord> {

@@ -7,6 +7,7 @@ import {
   extractTable,
   flagAnswer,
   getConfig,
+  getConversationHistory,
   getHistory,
   getLatestEvaluation,
   getRecord,
@@ -21,6 +22,7 @@ import {
   type EvaluationReport,
   type HistoryRecord,
   type ReviewRecord,
+  type SavedConversation,
 } from "./api";
 
 type Screen = "Hub" | "Pages" | "Ask QA" | "Compare" | "Metrics" | "Config";
@@ -54,6 +56,7 @@ function errorText(error: unknown): string {
 function App() {
   const [screen, setScreen] = useState<Screen>("Hub");
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const [conversationHistory, setConversationHistory] = useState<SavedConversation[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [record, setRecord] = useState<HistoryRecord | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,6 +71,10 @@ function App() {
 
   async function refreshHistory() {
     setDocuments(await getHistory());
+  }
+
+  async function refreshConversationHistory() {
+    setConversationHistory(await getConversationHistory());
   }
 
   async function refreshRecord(id = record?.document_id) {
@@ -93,10 +100,11 @@ function App() {
   }
 
   useEffect(() => {
-    void Promise.all([getHistory(), getConfig()])
-      .then(([items, config]) => {
+    void Promise.all([getHistory(), getConfig(), getConversationHistory()])
+      .then(([items, config, conversations]) => {
         setDocuments(items);
         setSettings(config);
+        setConversationHistory(conversations);
       })
       .catch((caught: unknown) => setError(errorText(caught)));
   }, []);
@@ -126,6 +134,7 @@ function App() {
       await askQuestion(record.document_id, pageNumber, text.trim());
       setQuestion(text);
       await refreshRecord(record.document_id);
+      await refreshConversationHistory();
     });
   }
 
@@ -219,7 +228,12 @@ function App() {
         {screen === "Hub" && (
           <HubScreen
             documents={documents}
+            conversations={conversationHistory}
             onOpen={(id) => void openDocument(id)}
+            onOpenConversation={(conversation) => {
+              setQuestion(conversation.question);
+              void openDocument(conversation.document_id, "Ask QA");
+            }}
             onUpload={(file) => void handleUpload(file)}
           />
         )}
@@ -280,6 +294,7 @@ function App() {
               await runAction(async () => {
                 await flagAnswer(record.document_id, answerId);
                 await refreshRecord(record.document_id);
+                await refreshConversationHistory();
                 setNotice("Answer flagged for review.");
               });
             }}
@@ -326,11 +341,15 @@ function App() {
 
 function HubScreen({
   documents,
+  conversations,
   onOpen,
+  onOpenConversation,
   onUpload,
 }: {
   documents: DocumentSummary[];
+  conversations: SavedConversation[];
   onOpen: (id: string) => void;
+  onOpenConversation: (conversation: SavedConversation) => void;
   onUpload: (file: File | undefined) => void;
 }) {
   const [filter, setFilter] = useState("All");
@@ -375,6 +394,38 @@ function HubScreen({
         <div className="hero-orbit orbit-one" />
         <div className="hero-orbit orbit-two" />
       </div>
+
+      <div className="section-heading">
+        <div><div className="eyebrow">SAVED Q&A</div><h2>Conversation history</h2></div>
+        <span className="result-count">{conversations.length} saved exchanges</span>
+      </div>
+      {conversations.length === 0 ? (
+        <div className="empty-state wide">
+          <div className="empty-icon">↳</div>
+          <h3>No saved conversations yet</h3>
+          <p>Ask a question about an imported document. Its question and answer will be saved here on this device.</p>
+        </div>
+      ) : (
+        <div className="conversation-history-grid">
+          {conversations.map((item) => (
+            <article className="saved-conversation card" key={item.answer_id}>
+              <div className="saved-conversation-heading">
+                <strong title={item.filename}>{item.filename}</strong>
+                <span>PAGE {item.page_number}</span>
+              </div>
+              <p className="conversation-question">{item.question}</p>
+              <p className="conversation-answer">{item.answer}</p>
+              <div className="saved-conversation-footer">
+                <span>{new Date(item.created_at).toLocaleString()}</span>
+                <span>{(item.response_time_seconds * 1000).toFixed(0)} ms · {item.use_adapter ? "Adapter" : "Base"}</span>
+                <button className="text-button" onClick={() => onOpenConversation(item)} type="button">
+                  Open chat →
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
       <div className="section-heading">
         <div><div className="eyebrow">LIBRARY</div><h2>Recent documents</h2></div>

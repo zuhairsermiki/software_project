@@ -271,13 +271,25 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
   when CUDA is unavailable. The adapter, NF4 double quantization and float16
   compute configuration are unchanged.
 - Switched the backend image to CPU-only PyTorch and raised the bitsandbytes
-  minimum to the stable release with CPU NF4 support. Windows use is through
-  Docker Desktop's WSL2 Linux-container backend; LibreOffice remains in the
-  image for DOCX/TXT import.
+  minimum to the stable release with CPU NF4 support. Added PowerShell setup,
+  start and stop scripts for native Windows use without Docker; Docker Compose
+  remains optional. LibreOffice must be installed locally for DOCX/TXT import.
 - A fake-runtime test covers CPU device selection and verifies the required
   quantization settings. Real CPU model loading, RAM use and response time
-  remain not verified; no real model was loaded in this Codespace.
+  remain not verified; no real model was loaded in this Codespace. Native
+  Windows execution also remains not verified.
 - The CPU backend image built successfully; PyTorch reported CUDA unavailable,
   a synthetic bitsandbytes NF4 CPU forward pass passed, and the backend health
-  endpoint responded. Windows Docker Desktop/WSL2 operation and full model
-  inference remain not verified.
+  endpoint responded. Windows execution and full model inference remain not
+  verified.
+
+## Saved conversation history follow-up
+
+- Added `GET /api/history/conversations` to expose saved Q&A entries across
+  local documents. The Hub now visibly lists saved conversations and opens the
+  selected document directly in Ask QA; the transcript remains available there.
+- Added API coverage for the global conversation list. Q&A is stored with its
+  document record under the local data directory and survives page selection.
+- Follow-up prompts include up to four most recent turns from the same
+  document. This is recency-based context, not semantic retrieval; no embedding
+  model or semantic search is used.

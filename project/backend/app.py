@@ -414,6 +414,24 @@ def create_app(
             for record in records
         ]
 
+    @app.get("/api/history/conversations")
+    def list_conversations():
+        records = app.state.history_store.list_documents()
+        conversations = [
+            {
+                **answer,
+                "document_id": record["document_id"],
+                "filename": record["filename"],
+            }
+            for record in records
+            for answer in record.get("qa_history", [])
+        ]
+        return sorted(
+            conversations,
+            key=lambda answer: answer.get("created_at", ""),
+            reverse=True,
+        )
+
     @app.get("/api/history/{document_id}")
     def get_history(document_id: str):
         try:

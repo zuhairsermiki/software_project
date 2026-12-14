@@ -119,6 +119,7 @@ class FakeHistoryStore:
     def save_answer(self, document_id, **answer):
         item = {
             "answer_id": "fake-answer-id",
+            "created_at": "2026-01-01T00:00:00+00:00",
             **answer,
             "flagged_for_review": False,
         }
@@ -268,6 +269,34 @@ class DocumentApiTests(unittest.TestCase):
         self.assertIsNone(fields.json()["fields"]["tax"])
         self.assertEqual([], fields.json()["fields"]["line_items"])
         self.assertEqual([["A", "12.00"]], table.json()["table"]["rows"])
+
+    def test_conversation_history_endpoint_lists_saved_answers_for_the_hub(self):
+        question = "What is the total?"
+        self.client.post(
+            f"/api/documents/{self.document_id}/questions",
+            json={"page_number": 1, "question": question},
+        )
+
+        response = self.client.get("/api/history/conversations")
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(
+            [
+                {
+                    "answer_id": "fake-answer-id",
+                    "created_at": "2026-01-01T00:00:00+00:00",
+                    "question": question,
+                    "answer": "fake answer",
+                    "page_number": 1,
+                    "response_time_seconds": 0.01,
+                    "use_adapter": True,
+                    "flagged_for_review": False,
+                    "document_id": self.document_id,
+                    "filename": "invoice.png",
+                }
+            ],
+            response.json(),
+        )
 
     def test_follow_up_questions_receive_recent_saved_conversation_context(self):
         first_question = "Who is the vendor?"
