@@ -1,0 +1,91 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    gpus: all
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LOCAL_FINANCE_DATA_DIR: /data
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      WANDB_DISABLED: "true"
+      DO_NOT_TRACK: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      ANONYMIZED_TELEMETRY: "False"
+      CHROMA_TELEMETRY: "FALSE"
+    volumes:
+      - type: volume
+        source: model_artifacts
+        target: /app/model
+        read_only: true
+      - type: volume
+        source: model_cache
+        target: /app/model_cache
+        read_only: true
+      - type: volume
+        source: finance_data
+        target: /data
+    networks:
+      - isolated
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./project/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - isolated
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  downloader:
+    profiles:
+      - download
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["python", "project/model/download_model.py"]
+    environment:
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      WANDB_DISABLED: "true"
+      DO_NOT_TRACK: "1"
+      TOKENIZERS_PARALLELISM: "false"
+    volumes:
+      - model_artifacts:/app/model
+      - model_cache:/app/model_cache
+    networks:
+      - download
+
+networks:
+  isolated:
+    internal: true
+  download:
+    driver: bridge
+
+volumes:
+  finance_data:
+  model_artifacts:
+  model_cache:

@@ -16,7 +16,7 @@ check was not run.
 - [x] **REQ-IMP-04** Enforce a configurable page cap (wireframe default 4) and show active-page count; tested.
 - [x] **REQ-IMP-05** Allow page selection and explicit page-cap override; tested.
 - [x] **REQ-IMP-06** Show a page preview at 200 DPI and limit image size with `max_pixels`; tested.
-- [x] **REQ-IMP-07** Convert DOCX/TXT to PDF using headless LibreOffice; converter invocation/error tested, successful conversion not verified in this environment.
+- [x] **REQ-IMP-07** Convert DOCX/TXT to PDF using headless LibreOffice; converter invocation/error tested, and DOCX/TXT conversion plus PDF rendering passed a smoke test in the built backend image.
 - [x] **REQ-IMP-08** Render PDF pages to RGB at 150 DPI by default and fit to `max_pixels`; tested.
 - [x] **REQ-IMP-09** Camera/scanner capture excluded by user’s explicit supported-format list.
 
@@ -249,3 +249,18 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
   model responses. No interactive browser session or real-model inference was
   run; both remain not verified. Metrics intentionally show no results until
   the evaluation harness is implemented and run.
+
+## Milestone 7 implementation and verification
+
+- Added backend and frontend Docker images, Compose GPU access, loopback-only
+  host ports, internal runtime networking, an opt-in model-download profile,
+  persistent volumes, and backend/frontend health checks.
+- Installed LibreOffice in the backend image at build time; no runtime package
+  installation is used. Added Docker setup, local/offline operation, and
+  GPU-machine verification commands to the README.
+- Both images built successfully; Compose configuration validated. In a
+  temporary internal Docker network, the backend health endpoint and frontend
+  `/api/health` proxy passed, and DOCX/TXT conversion plus PDF rendering passed.
+- Backend tests and frontend production build passed. GPU access/inference,
+  outbound denial from runtime containers, and network-disabled model
+  inference remain not verified in this Codespace.

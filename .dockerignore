@@ -1,0 +1,17 @@
+.git
+.venv
+**/__pycache__
+**/*.py[cod]
+**/node_modules
+**/dist
+**/.cache
+.env
+.env.*
+*.pkl
+model_cache
+**/model_cache
+**/chroma
+**/chroma_db
+**/uploads
+project/evaluation/results
+project/model/training.ipynb
