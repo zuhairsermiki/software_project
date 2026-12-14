@@ -16,11 +16,18 @@ PIPELINE_SOURCE = PROJECT_ROOT / "project" / "model" / "distill_pipeline.py"
 DEFAULT_PIPELINE_PATH = PROJECT_ROOT / "model" / "docqa_pipeline.pkl"
 DEFAULT_BASE_MODEL_PATH = PROJECT_ROOT / "model_cache" / "qwen3-vl-4b-instruct"
 EXTRACTION_MAX_NEW_TOKENS = 512
+TABLE_EXTRACTION_MAX_NEW_TOKENS = 1024
 JSON_EXTRACTION_SYSTEM_PROMPT = (
     "You extract financial document data. Return only one valid JSON object matching "
     "the requested schema. Copy values exactly as shown. Never infer, calculate, or "
     "invent unreadable or absent values; use null for values that cannot be read. "
     "Preserve signs, decimal points, currency and units."
+)
+TABLE_EXTRACTION_SYSTEM_PROMPT = (
+    "You extract financial tables from document pages. Return only one valid JSON "
+    "object with headers, rows, units and missing_cells. Preserve row and column "
+    "order, signs, decimal points and units exactly. Use null for unreadable cells; "
+    "never infer or invent values."
 )
 EXTRACTION_SCHEMA = (
     '{"vendor": null, "date": null, "invoice_number": null, "currency": null, '
@@ -159,3 +166,25 @@ class ModelRuntime:
         base = self.extract_json(images, use_adapter=False)
         adapted = self.extract_json(images, use_adapter=True)
         return {"base": base, "adapter": adapted}
+
+    def extract_table_json(self, images: Any, use_adapter: bool = True) -> dict[str, Any]:
+        pipeline = self._get_pipeline()
+        prompt = (
+            'Extract the financial table as JSON using {"headers": [], "rows": [], '
+            '"units": null, "missing_cells": []}. Preserve values exactly; use null '
+            "for unreadable cells."
+        )
+        start = time.perf_counter()
+        with self._inference_lock:
+            raw = pipeline.answer(
+                images,
+                prompt,
+                use_adapter=use_adapter,
+                system_prompt=TABLE_EXTRACTION_SYSTEM_PROMPT,
+                max_new_tokens=TABLE_EXTRACTION_MAX_NEW_TOKENS,
+            )
+        return {
+            "raw_json": raw,
+            "response_time_seconds": time.perf_counter() - start,
+            "use_adapter": use_adapter,
+        }

@@ -1,0 +1,184 @@
+import io
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from project.backend.app import create_app
+from project.backend.documents import import_document
+
+
+def png_bytes(width=128, height=96):
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), color=(235, 235, 235)).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def multipage_pdf_bytes(count=5):
+    images = [Image.new("RGB", (72, 72), color=(index * 30, 50, 80)) for index in range(count)]
+    buffer = io.BytesIO()
+    images[0].save(buffer, format="PDF", save_all=True, append_images=images[1:])
+    return buffer.getvalue()
+
+
+class FakeModelRuntime:
+    """Test double; never loads or calls the real model."""
+
+    def __init__(self):
+        self.extraction_raw = '{"vendor":"Example","total":"12.00"}'
+
+    def answer(self, images, question, use_adapter=True):
+        return {
+            "answer": "fake answer",
+            "response_time_seconds": 0.01,
+            "use_adapter": use_adapter,
+        }
+
+    def extract_json(self, images, use_adapter=True):
+        return {
+            "raw_json": self.extraction_raw,
+            "response_time_seconds": 0.02,
+            "use_adapter": use_adapter,
+        }
+
+    def extract_table_json(self, images, use_adapter=True):
+        return {
+            "raw_json": '{"headers":["Item","Amount"],"rows":[["A","12.00"]]}',
+            "response_time_seconds": 0.03,
+            "use_adapter": use_adapter,
+        }
+
+
+class DocumentImportTests(unittest.TestCase):
+    def test_imports_image_and_caps_active_pages(self):
+        document = import_document("invoice.png", png_bytes())
+
+        self.assertEqual(1, document.page_count)
+        self.assertEqual([1], document.active_pages)
+        self.assertEqual((128, 96), document.pages[1].image.size)
+
+    def test_image_is_fitted_to_max_pixels(self):
+        document = import_document("invoice.png", png_bytes(1000, 1000), max_pixels=10_000)
+        self.assertLessEqual(
+            document.pages[1].image.width * document.pages[1].image.height,
+            10_000,
+        )
+
+    def test_pdf_defaults_to_four_pages_and_requires_explicit_override(self):
+        data = multipage_pdf_bytes()
+
+        document = import_document("statement.pdf", data)
+        self.assertEqual(5, document.page_count)
+        self.assertEqual([1, 2, 3, 4], document.active_pages)
+        self.assertEqual(set(document.active_pages), set(document.pages))
+
+        with self.assertRaisesRegex(ValueError, "override_page_cap"):
+            import_document(
+                "statement.pdf",
+                data,
+                selected_pages=[1, 2, 3, 4, 5],
+            )
+
+        overridden = import_document(
+            "statement.pdf",
+            data,
+            selected_pages=[5, 1, 3, 3],
+            override_page_cap=True,
+        )
+        self.assertEqual([5, 1, 3], overridden.active_pages)
+
+    def test_preview_uses_200_dpi_and_processing_image_uses_150_dpi(self):
+        document = import_document("statement.pdf", multipage_pdf_bytes(count=1))
+        processing = document.pages[1].image
+        preview = document.pages[1].preview
+
+        self.assertGreater(preview.width, processing.width)
+        self.assertGreater(preview.height, processing.height)
+
+    def test_rejects_unsupported_and_corrupt_files(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported file type"):
+            import_document("invoice.csv", b"a,b")
+        with self.assertRaisesRegex(ValueError, "could not be decoded"):
+            import_document("invoice.png", b"not an image")
+
+    def test_office_conversion_requires_image_bundled_libreoffice(self):
+        with patch("project.backend.documents.shutil.which", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "Install it in the application image"):
+                import_document("invoice.docx", b"not a real document")
+
+
+class DocumentApiTests(unittest.TestCase):
+    def setUp(self):
+        self.runtime = FakeModelRuntime()
+        self.client = TestClient(create_app(model_runtime=self.runtime))
+        response = self.client.post(
+            "/api/documents",
+            files={"file": ("invoice.png", png_bytes(), "image/png")},
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        self.document_id = response.json()["document_id"]
+
+    def test_upload_and_preview_are_local(self):
+        upload = self.client.get("/api/health")
+        preview = self.client.get(
+            f"/api/documents/{self.document_id}/pages/1/preview"
+        )
+
+        self.assertEqual("local", upload.json()["processing"])
+        self.assertEqual(200, preview.status_code)
+        self.assertEqual("image/png", preview.headers["content-type"])
+
+    def test_question_and_field_and_table_routes(self):
+        question = self.client.post(
+            f"/api/documents/{self.document_id}/questions",
+            json={"page_number": 1, "question": "What is the total?"},
+        )
+        fields = self.client.post(
+            f"/api/documents/{self.document_id}/extract",
+            json={"page_number": 1},
+        )
+        table = self.client.post(
+            f"/api/documents/{self.document_id}/tables/extract",
+            json={"page_number": 1},
+        )
+
+        self.assertEqual("fake answer", question.json()["answer"])
+        self.assertEqual(1, question.json()["page_number"])
+        self.assertEqual("Example", fields.json()["fields"]["vendor"])
+        self.assertIsNone(fields.json()["fields"]["tax"])
+        self.assertEqual([], fields.json()["fields"]["line_items"])
+        self.assertEqual([["A", "12.00"]], table.json()["table"]["rows"])
+
+    def test_invalid_model_json_is_reported_as_failed_extraction(self):
+        self.runtime.extraction_raw = "not json"
+        response = self.client.post(
+            f"/api/documents/{self.document_id}/extract",
+            json={"page_number": 1},
+        )
+
+        self.assertEqual(502, response.status_code)
+        self.assertIn("invalid JSON", response.json()["detail"])
+
+    def test_selected_pages_and_cap_override(self):
+        data = multipage_pdf_bytes()
+        denied = self.client.post(
+            "/api/documents",
+            data={"selected_pages": "1,2,3,4,5"},
+            files={"file": ("statement.pdf", data, "application/pdf")},
+        )
+        allowed = self.client.post(
+            "/api/documents",
+            data={
+                "selected_pages": "1,2,3,4,5",
+                "override_page_cap": "true",
+            },
+            files={"file": ("statement.pdf", data, "application/pdf")},
+        )
+
+        self.assertEqual(422, denied.status_code)
+        self.assertEqual([1, 2, 3, 4, 5], allowed.json()["active_pages"])
+
+
+if __name__ == "__main__":
+    unittest.main()

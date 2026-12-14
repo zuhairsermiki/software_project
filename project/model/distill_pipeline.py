@@ -26,9 +26,7 @@ def read_pages(source, max_pages=4):
         return [pdf[i].render(scale=200 / 72).to_pil() for i in range(min(len(pdf), max_pages))]
     if ext in (".docx", ".doc", ".txt"):
         if shutil.which("soffice") is None:
-            print("Installing the document converter (first time only)...")
-            subprocess.run("apt-get update -qq && apt-get install -y -qq libreoffice-writer > /dev/null",
-                           shell=True, check=True)
+            raise RuntimeError("LibreOffice (soffice) is required to convert DOCX/TXT files.")
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", d, source],
                            check=True, capture_output=True)

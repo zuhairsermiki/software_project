@@ -10,21 +10,21 @@ check was not run.
 
 ### F1 — Document import and preprocessing (High / Must)
 
-- [ ] **REQ-IMP-01** Accept PNG/JPG images and PDF pages.
-- [ ] **REQ-IMP-02** Convert selected PDF pages to images with an open-source library.
-- [ ] **REQ-IMP-03** Reject unsupported files with a readable error.
-- [ ] **REQ-IMP-04** Enforce a configurable page cap (wireframe default 4) and show active-page count.
-- [ ] **REQ-IMP-05** Allow page selection and explicit page-cap override.
-- [ ] **REQ-IMP-06** Show a page preview (wireframe 200 DPI) and limit image size with `max_pixels`.
-- [ ] **REQ-IMP-07** Convert DOCX/TXT to PDF using headless LibreOffice before rendering.
-- [ ] **REQ-IMP-08** Render PDF pages to RGB at 150 DPI by default and fit to `max_pixels`.
-- [ ] **REQ-IMP-09** Camera/scanner capture is conditional on scope confirmation; see TBD-01.
+- [x] **REQ-IMP-01** Accept PNG/JPG images and PDF pages; import tests passed.
+- [x] **REQ-IMP-02** Convert selected PDF pages to images with pypdfium2; import tests passed.
+- [x] **REQ-IMP-03** Reject unsupported files with a readable error; tested.
+- [x] **REQ-IMP-04** Enforce a configurable page cap (wireframe default 4) and show active-page count; tested.
+- [x] **REQ-IMP-05** Allow page selection and explicit page-cap override; tested.
+- [x] **REQ-IMP-06** Show a page preview at 200 DPI and limit image size with `max_pixels`; tested.
+- [x] **REQ-IMP-07** Convert DOCX/TXT to PDF using headless LibreOffice; converter invocation/error tested, successful conversion not verified in this environment.
+- [x] **REQ-IMP-08** Render PDF pages to RGB at 150 DPI by default and fit to `max_pixels`; tested.
+- [x] **REQ-IMP-09** Camera/scanner capture excluded by user’s explicit supported-format list.
 
 ### F2 — Local multimodal inference integration (High / Must)
 
 - [ ] **REQ-INF-01** Run supported analysis through a same-machine local runtime (SRS names Ollama or llama.cpp; see conflict C1).
 - [x] **REQ-INF-02** Runtime sets offline/telemetry-off flags and uses the downloaded local base path; real-model offline operation not verified.
-- [ ] **REQ-INF-03** Prompt for output in a defined JSON schema.
+- [x] **REQ-INF-03** Separate field/table JSON prompts and response parsing implemented; fake-model/API tests passed.
 - [ ] **REQ-INF-04** Clearly report unsupported or unloadable runtime/model/quantisation.
 - [ ] **REQ-INF-05** Support configurable `max_new_tokens` and greedy decoding.
 - [x] **REQ-INF-06** Runtime exposes the adapter toggle; fake-model test passed, real-model state not verified.
@@ -37,7 +37,7 @@ check was not run.
 
 - [ ] **REQ-EXT-01** Extract vendor, date, invoice number, currency, subtotal, tax, total and line-item descriptions.
 - [ ] **REQ-EXT-02** Return fields in a defined JSON schema and support CSV conversion.
-- [ ] **REQ-EXT-03** Treat unparseable model output as failed extraction and show an error.
+- [x] **REQ-EXT-03** Treat unparseable model output as failed extraction and show an error; tested.
 - [ ] **REQ-EXT-04** Leave unreadable values empty, flag them and never invent values.
 - [ ] **REQ-EXT-05** Process every supported document type in the labelled test set end to end.
 
@@ -51,7 +51,7 @@ check was not run.
 ### F5 — Document-grounded question answering (High / Must)
 
 - [ ] **REQ-QA-01** Answer only from information visible in the supplied document.
-- [ ] **REQ-QA-02** Show source page and response time with each answer.
+- [x] **REQ-QA-02** Show source page and response time with each answer; API test passed.
 - [ ] **REQ-QA-03** Support span, multi-span, count and arithmetic question types.
 - [ ] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions.
 - [ ] **REQ-QA-05** Use deterministic arithmetic on extracted numbers where possible.
@@ -161,7 +161,7 @@ check was not run.
 
 | SRS item | SRS gap | Milestone-1 disposition |
 |---|---|---|
-| TBD-01 | Camera capture is shown only in a wireframe; DOCX/TXT conflict with older scope. | DOCX/TXT explicitly included by user. Camera not in the requested import list; treat as excluded unless user says otherwise. |
+| TBD-01 | Camera capture is shown only in a wireframe; DOCX/TXT conflict with older scope. | DOCX/TXT explicitly included by user. Camera excluded by the supported-format list. |
 | TBD-02 | Four-page cap conflicts with single-page PDF scope. | User explicitly requires a 4-page cap; resolved. |
 | TBD-03 | Voice input appears only in a wireframe. | User decision: exclude voice input; REQ-QA-07 is out of scope. |
 | TBD-04 | SRS allows proof-of-concept model substitution. | Fixed Qwen3-VL-4B-Instruct NF4 model; resolved. |
@@ -171,7 +171,7 @@ check was not run.
 | TBD-08 | Product name differs across source artefacts. | Use “Local Finance Document Assistant” from the user's fixed description. |
 | TBD-09 | CLI review Must vs GUI Should priority is unclear. | User explicitly requires command-line and UI review; both are in scope. |
 | TBD-10 | Gemini/cloud training diagrams conflict with local-by-default scope. | User forbids Gemini and retraining and requires offline operation after download; do not invoke cloud services. |
-| TBD-11 | PDF rendering is 150 DPI in diagrams but preview is 200 DPI in a wireframe. | Treat as separate stages: 150 DPI processing render and 200 DPI preview, subject to confirmation if a single DPI is intended. |
+| TBD-11 | PDF rendering is 150 DPI in diagrams but preview is 200 DPI in a wireframe. | Treat as separate stages: 150 DPI processing render and 200 DPI preview; both are implemented and tested. |
 | TBD-12 | Diagrams omit field extraction, validation and human review. | Follow the written F3, F6 and F7 requirements; diagrams do not override them. |
 
 ## Conflicts and implementation decisions
@@ -197,3 +197,13 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
   and a 512-token limit; adapter-off/on timings are returned for comparison.
 - Six automated tests passed with a clearly labelled fake pipeline. No real
   model was loaded; GPU inference and full pickle deserialization are not verified.
+
+## Milestone 3 implementation and verification
+
+- Added PNG/JPG/PDF/DOCX/TXT import, 150-DPI processing images, 200-DPI previews,
+  active-page selection, the four-page default cap and explicit override.
+- Added field/table extraction and document-Q&A API routes. JSON parsing errors
+  are returned as failed extractions, and answers carry page and response time.
+- Seventeen automated tests passed with fake model responses. DOCX/TXT conversion
+  was tested for the clear missing-LibreOffice error; successful conversion and
+  actual model inference are not verified in this Codespace.

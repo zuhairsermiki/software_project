@@ -87,6 +87,17 @@ class ModelRuntimeTests(unittest.TestCase):
         self.assertTrue(comparison["adapter"]["use_adapter"])
         self.assertEqual(2, len(pipeline.calls))
 
+    def test_table_extraction_has_separate_prompt_and_token_limit(self):
+        pipeline = FakePipeline()
+        runtime = ModelRuntime(pipeline_loader=lambda: pipeline)
+
+        runtime.extract_table_json(["fake image"])
+
+        question, kwargs = pipeline.calls[0]
+        self.assertIn('"headers"', question)
+        self.assertIn("financial tables", kwargs["system_prompt"])
+        self.assertEqual(1024, kwargs["max_new_tokens"])
+
 
 class ReleaseDownloadTests(unittest.TestCase):
     class Response(io.BytesIO):
