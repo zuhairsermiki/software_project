@@ -108,15 +108,21 @@ def _render_pdf_pages(
 
     pdf = pdfium.PdfDocument(pdf_bytes)
     pages: dict[int, DocumentPage] = {}
-    for number in page_numbers:
-        page = pdf[number - 1]
-        processed = resize_to_max_pixels(
-            page.render(scale=PROCESSING_DPI / 72).to_pil(), max_pixels
-        )
-        preview = resize_to_max_pixels(
-            page.render(scale=PREVIEW_DPI / 72).to_pil(), max_pixels
-        )
-        pages[number] = DocumentPage(number, processed, preview)
+    try:
+        for number in page_numbers:
+            page = pdf[number - 1]
+            try:
+                processed = resize_to_max_pixels(
+                    page.render(scale=PROCESSING_DPI / 72).to_pil(), max_pixels
+                )
+                preview = resize_to_max_pixels(
+                    page.render(scale=PREVIEW_DPI / 72).to_pil(), max_pixels
+                )
+                pages[number] = DocumentPage(number, processed, preview)
+            finally:
+                page.close()
+    finally:
+        pdf.close()
     return pages
 
 
@@ -154,11 +160,15 @@ def import_document(
         pdf_bytes = _convert_office_document(data, filename) if suffix in {".docx", ".txt"} else data
         import pypdfium2 as pdfium
 
+        pdf = None
         try:
             pdf = pdfium.PdfDocument(pdf_bytes)
+            pages_total = len(pdf)
         except Exception as exc:
             raise ValueError("The uploaded document is not a readable PDF") from exc
-        pages_total = len(pdf)
+        finally:
+            if pdf is not None:
+                pdf.close()
         if pages_total < 1:
             raise ValueError("The document contains no pages")
         render_pdf = pdf_bytes

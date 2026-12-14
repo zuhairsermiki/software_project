@@ -21,9 +21,19 @@ def read_pages(source, max_pages=4):
     if ext == ".pdf":
         import pypdfium2 as pdfium
         pdf = pdfium.PdfDocument(source)
-        if len(pdf) > max_pages:
-            print(f"Note: only the first {max_pages} of {len(pdf)} pages are read.")
-        return [pdf[i].render(scale=200 / 72).to_pil() for i in range(min(len(pdf), max_pages))]
+        try:
+            if len(pdf) > max_pages:
+                print(f"Note: only the first {max_pages} of {len(pdf)} pages are read.")
+            images = []
+            for index in range(min(len(pdf), max_pages)):
+                page = pdf[index]
+                try:
+                    images.append(page.render(scale=200 / 72).to_pil())
+                finally:
+                    page.close()
+            return images
+        finally:
+            pdf.close()
     if ext in (".docx", ".doc", ".txt"):
         if shutil.which("soffice") is None:
             raise RuntimeError("LibreOffice (soffice) is required to convert DOCX/TXT files.")

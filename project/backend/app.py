@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import io
 import json
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from project.backend.documents import (
@@ -20,7 +21,17 @@ from project.backend.documents import (
     ImportedDocument,
     import_document,
 )
+from project.backend.history import HistoryStore
 from project.backend.model_runtime import ModelRuntime
+from project.backend.review import (
+    apply_review_actions,
+    export_payload,
+    fields_to_csv,
+    table_export_payload,
+    table_to_csv,
+    update_table_values,
+)
+from project.backend.validation import validate_fields, validate_table
 
 
 class QuestionRequest(BaseModel):
@@ -42,6 +53,16 @@ class ExtractionRequest(BaseModel):
 class TableExtractionRequest(BaseModel):
     page_number: int = Field(ge=1)
     use_adapter: bool = True
+
+
+class ReviewRequest(BaseModel):
+    actions: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    table_actions: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+
+class ExportRequest(BaseModel):
+    format: str = Field(pattern="^(json|csv)$")
+    verified: bool = True
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -85,8 +106,20 @@ def _normalise_fields(fields: dict[str, Any]) -> dict[str, Any]:
 
 def create_app(
     model_runtime: ModelRuntime | None = None,
+    history_store: HistoryStore | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="Local Finance Document Assistant", version="1.0.0")
+    store = history_store or HistoryStore()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        close_history = getattr(store, "close", None)
+        if close_history is not None:
+            close_history()
+
+    app = FastAPI(
+        title="Local Finance Document Assistant", version="1.0.0", lifespan=lifespan
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -96,6 +129,7 @@ def create_app(
     )
     app.state.documents = {}
     app.state.model_runtime = model_runtime or ModelRuntime()
+    app.state.history_store = store
 
     @app.get("/api/health")
     def health():
@@ -130,6 +164,7 @@ def create_app(
             )
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        app.state.history_store.save_document(document, data)
         app.state.documents[document.id] = document
         return {
             "document_id": document.id,
@@ -142,7 +177,11 @@ def create_app(
     def get_page(document_id: str, page_number: int) -> tuple[ImportedDocument, Any]:
         document = app.state.documents.get(document_id)
         if document is None:
-            raise HTTPException(status_code=404, detail="Document not found")
+            try:
+                document = app.state.history_store.load_document(document_id)
+            except FileNotFoundError as exc:
+                raise HTTPException(status_code=404, detail="Document not found") from exc
+            app.state.documents[document_id] = document
         page = document.pages.get(page_number)
         if page is None:
             raise HTTPException(
@@ -192,9 +231,15 @@ def create_app(
             fields = _normalise_fields(_parse_json_object(result["raw_json"]))
         except (KeyError, ValueError) as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+        flags = validate_fields(fields)
+        record = app.state.history_store.save_extraction(
+            document_id, fields, flags
+        )
         return {
             **result,
             "fields": fields,
+            "flags": flags,
+            "review_status": record["status"],
             "page_number": request.page_number,
             "processing": "local",
         }
@@ -217,12 +262,157 @@ def create_app(
             raise HTTPException(status_code=502, detail="Model table rows must be arrays")
         table.setdefault("units", None)
         table.setdefault("missing_cells", [])
+        flags = validate_table(table)
+        app.state.history_store.save_table(document_id, table, flags)
         return {
             **result,
             "table": table,
+            "flags": flags,
             "page_number": request.page_number,
             "processing": "local",
         }
+
+    @app.get("/api/history")
+    def list_history():
+        records = app.state.history_store.list_documents()
+        return [
+            {
+                key: record[key]
+                for key in (
+                    "document_id",
+                    "filename",
+                    "page_count",
+                    "active_pages",
+                    "status",
+                    "created_at",
+                    "updated_at",
+                )
+            }
+            for record in records
+        ]
+
+    @app.get("/api/history/{document_id}")
+    def get_history(document_id: str):
+        try:
+            return app.state.history_store.get_record(document_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="History record not found") from exc
+
+    @app.post("/api/documents/{document_id}/review")
+    def review_values(document_id: str, request: ReviewRequest):
+        try:
+            record = app.state.history_store.get_record(document_id)
+            if record.get("review") is None and record.get("table_review") is None:
+                raise FileNotFoundError("No extraction is available for review")
+            if request.actions:
+                if record.get("review") is None:
+                    raise ValueError("No field extraction is available to review")
+                record["review"] = apply_review_actions(
+                    record["review"], request.actions
+                )
+                record["fields"] = record["review"]["corrected_values"]
+                record["current_flags"] = validate_fields(record["fields"])
+            if request.table_actions:
+                if record.get("table_review") is None:
+                    raise ValueError("No table extraction is available to review")
+                record["table_review"] = apply_review_actions(
+                    record["table_review"], request.table_actions
+                )
+                record["table"]["values"] = update_table_values(
+                    record["table"]["values"],
+                    record["table_review"]["corrected_values"],
+                )
+                record["table"]["flags"] = validate_table(record["table"]["values"])
+            review_groups = [
+                group
+                for group in (record.get("review"), record.get("table_review"))
+                if group is not None
+            ]
+            record["status"] = (
+                "verified"
+                if all(group["verified"] for group in review_groups)
+                else "needs_review"
+            )
+            updated = app.state.history_store.update_record(document_id, record)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "document_id": document_id,
+            "status": updated["status"],
+            "verified": updated["status"] == "verified",
+            "corrected_values": (
+                updated["review"]["corrected_values"]
+                if updated.get("review")
+                else None
+            ),
+            "corrected_table": (
+                updated["table"]["values"] if updated.get("table") else None
+            ),
+        }
+
+    @app.post("/api/documents/{document_id}/export")
+    def export_document(document_id: str, request: ExportRequest):
+        try:
+            record = app.state.history_store.get_record(document_id)
+            payload = export_payload(record, verified_only=request.verified)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="History record not found") from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+        extension = ".json" if request.format == "json" else ".csv"
+        content = (
+            json.dumps(payload, ensure_ascii=True, indent=2)
+            if extension == ".json"
+            else fields_to_csv(payload)
+        )
+        try:
+            output_path = app.state.history_store.write_export(
+                document_id, extension, content
+            )
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=500, detail=f"Could not write export: {exc}") from exc
+        return FileResponse(
+            output_path,
+            media_type="application/json" if extension == ".json" else "text/csv",
+            filename=output_path.name,
+            headers={"X-Verified": str(payload["verified"]).lower()},
+        )
+
+    @app.post("/api/documents/{document_id}/tables/export")
+    def export_table(document_id: str, request: ExportRequest):
+        try:
+            record = app.state.history_store.get_record(document_id)
+            payload = table_export_payload(record, verified_only=request.verified)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail="History record not found") from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+        extension = ".json" if request.format == "json" else ".csv"
+        content = (
+            json.dumps(payload, ensure_ascii=True, indent=2)
+            if extension == ".json"
+            else table_to_csv(payload)
+        )
+        try:
+            output_path = app.state.history_store.write_export(
+                document_id, extension, content
+            )
+        except (OSError, ValueError) as exc:
+            raise HTTPException(status_code=500, detail=f"Could not write export: {exc}") from exc
+        return FileResponse(
+            output_path,
+            media_type="application/json" if extension == ".json" else "text/csv",
+            filename=output_path.name,
+            headers={"X-Verified": str(payload["verified"]).lower()},
+        )
 
     return app
 

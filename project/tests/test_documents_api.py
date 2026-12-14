@@ -1,5 +1,9 @@
+import copy
 import io
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -7,6 +11,7 @@ from PIL import Image
 
 from project.backend.app import create_app
 from project.backend.documents import import_document
+from project.backend.review import begin_review, begin_table_review
 
 
 def png_bytes(width=128, height=96):
@@ -48,6 +53,60 @@ class FakeModelRuntime:
             "response_time_seconds": 0.03,
             "use_adapter": use_adapter,
         }
+
+
+class FakeHistoryStore:
+    """Test double for route tests; no Chroma process or network access."""
+
+    def __init__(self, data_dir):
+        self.data_dir = Path(data_dir)
+        self.records = {}
+
+    def save_document(self, document, original):
+        record = {
+            "document_id": document.id,
+            "filename": document.filename,
+            "page_count": document.page_count,
+            "active_pages": document.active_pages,
+            "source_path": str(self.data_dir / "uploads" / document.id / document.filename),
+            "status": "imported",
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "updated_at": "2026-01-01T00:00:00+00:00",
+            "fields": None,
+            "table": None,
+            "review": None,
+        }
+        self.records[document.id] = record
+        return record
+
+    def get_record(self, document_id):
+        return copy.deepcopy(self.records[document_id])
+
+    def list_documents(self):
+        return [copy.deepcopy(value) for value in self.records.values()]
+
+    def save_extraction(self, document_id, fields, flags):
+        record = self.records[document_id]
+        record["fields"] = fields
+        record["review"] = begin_review(fields, flags)
+        record["status"] = "needs_review"
+        return copy.deepcopy(record)
+
+    def save_table(self, document_id, table, flags):
+        record = self.records[document_id]
+        record["table"] = {"values": table, "flags": flags}
+        record["table_review"] = begin_table_review(table, flags)
+        record["status"] = "needs_review"
+
+    def update_record(self, document_id, record):
+        self.records[document_id] = copy.deepcopy(record)
+        return copy.deepcopy(record)
+
+    def write_export(self, document_id, extension, content):
+        path = self.data_dir / "exports" / f"{document_id}{extension}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
 
 
 class DocumentImportTests(unittest.TestCase):
@@ -110,14 +169,22 @@ class DocumentImportTests(unittest.TestCase):
 
 class DocumentApiTests(unittest.TestCase):
     def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
         self.runtime = FakeModelRuntime()
-        self.client = TestClient(create_app(model_runtime=self.runtime))
+        history = FakeHistoryStore(self.temporary_directory.name)
+        self.client = TestClient(
+            create_app(model_runtime=self.runtime, history_store=history)
+        )
         response = self.client.post(
             "/api/documents",
             files={"file": ("invoice.png", png_bytes(), "image/png")},
         )
         self.assertEqual(200, response.status_code, response.text)
         self.document_id = response.json()["document_id"]
+
+    def tearDown(self):
+        self.client.close()
+        self.temporary_directory.cleanup()
 
     def test_upload_and_preview_are_local(self):
         upload = self.client.get("/api/health")
@@ -159,6 +226,82 @@ class DocumentApiTests(unittest.TestCase):
 
         self.assertEqual(502, response.status_code)
         self.assertIn("invalid JSON", response.json()["detail"])
+
+    def test_review_blocks_verified_export_until_every_field_is_confirmed(self):
+        self.client.post(
+            f"/api/documents/{self.document_id}/extract",
+            json={"page_number": 1},
+        )
+        blocked = self.client.post(
+            f"/api/documents/{self.document_id}/export",
+            json={"format": "json", "verified": True},
+        )
+        unverified = self.client.post(
+            f"/api/documents/{self.document_id}/export",
+            json={"format": "json", "verified": False},
+        )
+        history = self.client.get("/api/history").json()
+        fields = self.client.get(f"/api/history/{self.document_id}").json()["fields"]
+        actions = {
+            key: (
+                {"decision": "correct", "corrected_value": "13.00"}
+                if key == "total"
+                else {"decision": "confirm"}
+            )
+            for key in fields
+        }
+        reviewed = self.client.post(
+            f"/api/documents/{self.document_id}/review",
+            json={"actions": actions},
+        )
+        exported = self.client.post(
+            f"/api/documents/{self.document_id}/export",
+            json={"format": "json", "verified": True},
+        )
+        csv_export = self.client.post(
+            f"/api/documents/{self.document_id}/export",
+            json={"format": "csv", "verified": True},
+        )
+
+        self.assertEqual(409, blocked.status_code)
+        self.assertEqual("false", unverified.headers["x-verified"])
+        self.assertFalse(json.loads(unverified.content)["verified"])
+        self.assertEqual("needs_review", history[0]["status"])
+        self.assertTrue(reviewed.json()["verified"])
+        self.assertEqual(200, exported.status_code)
+        self.assertEqual("true", exported.headers["x-verified"])
+        payload = json.loads(exported.content)
+        self.assertTrue(payload["verified"])
+        self.assertEqual("12.00", payload["original_values"]["total"])
+        self.assertEqual("13.00", payload["corrected_values"]["total"])
+        self.assertIn('"12.00"', csv_export.text)
+        self.assertIn('"13.00"', csv_export.text)
+
+    def test_table_export_requires_cell_review_and_preserves_original_values(self):
+        self.client.post(
+            f"/api/documents/{self.document_id}/tables/extract",
+            json={"page_number": 1},
+        )
+        blocked = self.client.post(
+            f"/api/documents/{self.document_id}/tables/export",
+            json={"format": "csv", "verified": True},
+        )
+        record = self.client.get(f"/api/history/{self.document_id}").json()
+        original = record["table_review"]["original_values"]
+        actions = {key: {"decision": "confirm"} for key in original}
+        reviewed = self.client.post(
+            f"/api/documents/{self.document_id}/review",
+            json={"table_actions": actions},
+        )
+        exported = self.client.post(
+            f"/api/documents/{self.document_id}/tables/export",
+            json={"format": "csv", "verified": True},
+        )
+
+        self.assertEqual(409, blocked.status_code)
+        self.assertTrue(reviewed.json()["verified"])
+        self.assertEqual("true", exported.headers["x-verified"])
+        self.assertIn("Item,Amount", exported.text)
 
     def test_selected_pages_and_cap_override(self):
         data = multipage_pdf_bytes()
