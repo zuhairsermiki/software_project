@@ -11,3 +11,7 @@
   token. Hash all passwords.
 - Pin package and image versions. Keep secrets in .env and provide .env.example.
 - Never claim something works unless you ran it.
+- Large model files, including the .pkl, are assets of GitHub Release v1.0 in
+  zuhairsermiki/software_project, not files in the repository.
+- Download them into model/ with a script. Never commit them or replace them with
+  dummy files.
