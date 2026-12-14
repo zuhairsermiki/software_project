@@ -1,8 +1,10 @@
 # Requirements Checklist — Milestone 1
 
 Source: `Local_Finance_Document_Assistant_Srs Final.docx`, version 1.0.
-This checklist is a requirements baseline, not evidence of implementation.
-Every item below is **pending and not verified**; no feature tests have run.
+This checklist is updated as milestones are completed. A checked item has an
+implementation and focused automated test where feasible; an explicit
+“not verified” note means the real-model, GPU, offline, or other environment
+check was not run.
 
 ## Functional requirements
 
@@ -21,15 +23,15 @@ Every item below is **pending and not verified**; no feature tests have run.
 ### F2 — Local multimodal inference integration (High / Must)
 
 - [ ] **REQ-INF-01** Run supported analysis through a same-machine local runtime (SRS names Ollama or llama.cpp; see conflict C1).
-- [ ] **REQ-INF-02** Work offline after models and libraries are installed.
+- [x] **REQ-INF-02** Runtime sets offline/telemetry-off flags and uses the downloaded local base path; real-model offline operation not verified.
 - [ ] **REQ-INF-03** Prompt for output in a defined JSON schema.
 - [ ] **REQ-INF-04** Clearly report unsupported or unloadable runtime/model/quantisation.
 - [ ] **REQ-INF-05** Support configurable `max_new_tokens` and greedy decoding.
-- [ ] **REQ-INF-06** Toggle the LoRA adapter and show its active state.
+- [x] **REQ-INF-06** Runtime exposes the adapter toggle; fake-model test passed, real-model state not verified.
 - [ ] **REQ-INF-07** Record per-request time and peak RAM/VRAM per model configuration.
-- [ ] **REQ-INF-08** Use Qwen/Qwen3-VL-4B-Instruct in 4-bit NF4 with double quantisation and float16 compute (fixed by user).
-- [ ] **REQ-INF-09** Load lazily on first use and reuse the model.
-- [ ] **REQ-INF-10** Save/load the complete `DocQAPipeline`, including the packed adapter.
+- [x] **REQ-INF-08** Existing pipeline config specifies Qwen/Qwen3-VL-4B-Instruct in NF4 with double quantisation and float16 compute; GPU load not verified.
+- [x] **REQ-INF-09** Load lazily on first use and reuse the model; fake-loader tests passed.
+- [x] **REQ-INF-10** Loader registers the pickle’s expected `distill_pipeline.DocQAPipeline` module path; actual pickle deserialization not verified here.
 
 ### F3 — Structured field extraction (High / Must)
 
@@ -182,4 +184,16 @@ Every item below is **pending and not verified**; no feature tests have run.
 6. **C6 — F11 implementation:** REQ-OPT-06–12 describe calling Gemini and training. Fixed instructions prohibit both. Keep these requirements explicitly not implemented/not verified; check the existing notebook/code against them without executing training or network calls.
 7. **C7 — DPI:** Distinguish the SRS's 150-DPI processing render from the 200-DPI preview. If both refer to the same image, confirm which value takes precedence.
 
-The required web UI, Transformers runtime and ChromaDB deviations must be recorded in `docs/deviations.md` in a later milestone. This milestone only establishes the baseline.
+The required web UI, Transformers runtime and ChromaDB deviations must be recorded in `docs/deviations.md` in a later milestone.
+
+## Milestone 2 implementation and verification
+
+- Added a checksum-pinned downloader for the v1.0 release pickle and a local
+  Hugging Face snapshot. The existing pickle matches the published SHA-256.
+- Confirmed with `pickletools` that the pickle expects
+  `distill_pipeline.DocQAPipeline`; the lazy loader registers that module before
+  deserialization and points the pipeline at the downloaded local base model.
+- The Q&A system prompt remains unchanged. JSON extraction has a separate prompt
+  and a 512-token limit; adapter-off/on timings are returned for comparison.
+- Six automated tests passed with a clearly labelled fake pipeline. No real
+  model was loaded; GPU inference and full pickle deserialization are not verified.

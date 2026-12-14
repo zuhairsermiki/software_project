@@ -36,10 +36,10 @@ def read_pages(source, max_pages=4):
             return read_pages(os.path.join(d, name), max_pages)
     return [Image.open(source)]
 
-def encode_prompt(processor, images, question, max_pixels):
+def encode_prompt(processor, images, question, max_pixels, system_prompt=SYSTEM):
     images = [fit(im, max_pixels) for im in images]
     content = [{"type": "image"} for _ in images]
-    content.append({"type": "text", "text": f"{SYSTEM}\n\nQuestion: {question}"})
+    content.append({"type": "text", "text": f"{system_prompt}\n\nQuestion: {question}"})
     text = processor.apply_chat_template([{"role": "user", "content": content}],
                                          tokenize=False, add_generation_prompt=True)
     return processor(text=[text], images=images, return_tensors="pt")
@@ -89,11 +89,14 @@ class DocQAPipeline:
         return self
 
     @torch.inference_mode()
-    def answer(self, images, question, use_adapter=True):
+    def answer(self, images, question, use_adapter=True, system_prompt=SYSTEM,
+               max_new_tokens=None):
         self.load()
-        inputs = encode_prompt(self._processor, images, question, self.max_pixels).to(self._model.device)
+        inputs = encode_prompt(self._processor, images, question, self.max_pixels,
+                               system_prompt=system_prompt).to(self._model.device)
+        token_limit = self.max_new_tokens if max_new_tokens is None else max_new_tokens
         def run():
-            return self._model.generate(**inputs, do_sample=False, max_new_tokens=self.max_new_tokens)
+            return self._model.generate(**inputs, do_sample=False, max_new_tokens=token_limit)
         if use_adapter:
             out = run()
         else:
