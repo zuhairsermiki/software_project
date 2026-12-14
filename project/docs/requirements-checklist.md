@@ -1,0 +1,185 @@
+# Requirements Checklist — Milestone 1
+
+Source: `Local_Finance_Document_Assistant_Srs Final.docx`, version 1.0.
+This checklist is a requirements baseline, not evidence of implementation.
+Every item below is **pending and not verified**; no feature tests have run.
+
+## Functional requirements
+
+### F1 — Document import and preprocessing (High / Must)
+
+- [ ] **REQ-IMP-01** Accept PNG/JPG images and PDF pages.
+- [ ] **REQ-IMP-02** Convert selected PDF pages to images with an open-source library.
+- [ ] **REQ-IMP-03** Reject unsupported files with a readable error.
+- [ ] **REQ-IMP-04** Enforce a configurable page cap (wireframe default 4) and show active-page count.
+- [ ] **REQ-IMP-05** Allow page selection and explicit page-cap override.
+- [ ] **REQ-IMP-06** Show a page preview (wireframe 200 DPI) and limit image size with `max_pixels`.
+- [ ] **REQ-IMP-07** Convert DOCX/TXT to PDF using headless LibreOffice before rendering.
+- [ ] **REQ-IMP-08** Render PDF pages to RGB at 150 DPI by default and fit to `max_pixels`.
+- [ ] **REQ-IMP-09** Camera/scanner capture is conditional on scope confirmation; see TBD-01.
+
+### F2 — Local multimodal inference integration (High / Must)
+
+- [ ] **REQ-INF-01** Run supported analysis through a same-machine local runtime (SRS names Ollama or llama.cpp; see conflict C1).
+- [ ] **REQ-INF-02** Work offline after models and libraries are installed.
+- [ ] **REQ-INF-03** Prompt for output in a defined JSON schema.
+- [ ] **REQ-INF-04** Clearly report unsupported or unloadable runtime/model/quantisation.
+- [ ] **REQ-INF-05** Support configurable `max_new_tokens` and greedy decoding.
+- [ ] **REQ-INF-06** Toggle the LoRA adapter and show its active state.
+- [ ] **REQ-INF-07** Record per-request time and peak RAM/VRAM per model configuration.
+- [ ] **REQ-INF-08** Use Qwen/Qwen3-VL-4B-Instruct in 4-bit NF4 with double quantisation and float16 compute (fixed by user).
+- [ ] **REQ-INF-09** Load lazily on first use and reuse the model.
+- [ ] **REQ-INF-10** Save/load the complete `DocQAPipeline`, including the packed adapter.
+
+### F3 — Structured field extraction (High / Must)
+
+- [ ] **REQ-EXT-01** Extract vendor, date, invoice number, currency, subtotal, tax, total and line-item descriptions.
+- [ ] **REQ-EXT-02** Return fields in a defined JSON schema and support CSV conversion.
+- [ ] **REQ-EXT-03** Treat unparseable model output as failed extraction and show an error.
+- [ ] **REQ-EXT-04** Leave unreadable values empty, flag them and never invent values.
+- [ ] **REQ-EXT-05** Process every supported document type in the labelled test set end to end.
+
+### F4 — Financial table extraction (High / Must)
+
+- [ ] **REQ-TBL-01** Convert at least one bank-statement table and one company-report table to JSON and CSV.
+- [ ] **REQ-TBL-02** Preserve table rows, columns, signs, decimals and units.
+- [ ] **REQ-TBL-03** Measure row, column and cell completeness against labelled ground truth.
+- [ ] **REQ-TBL-04** Flag missing or malformed cells.
+
+### F5 — Document-grounded question answering (High / Must)
+
+- [ ] **REQ-QA-01** Answer only from information visible in the supplied document.
+- [ ] **REQ-QA-02** Show source page and response time with each answer.
+- [ ] **REQ-QA-03** Support span, multi-span, count and arithmetic question types.
+- [ ] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions.
+- [ ] **REQ-QA-05** Use deterministic arithmetic on extracted numbers where possible.
+- [ ] **REQ-QA-06** Include at least 20 scored questions in evaluation.
+- [ ] **REQ-QA-07** Voice question input is a “Could” requirement; scope is unresolved (TBD-03).
+
+### F6 — Deterministic validation and uncertainty flags (High / Must)
+
+- [ ] **REQ-VAL-01** Compare line-item sums with stated subtotal and total.
+- [ ] **REQ-VAL-02** Check subtotal plus tax equals total.
+- [ ] **REQ-VAL-03** Detect missing or malformed dates and amounts.
+- [ ] **REQ-VAL-04** Show a reason for every flagged field.
+- [ ] **REQ-VAL-05** Catch every deliberately seeded inconsistent total or missing field in the test set.
+- [ ] **REQ-VAL-06** Keep validation decisions in deterministic code, not the language model.
+
+### F7 — Human verification and export (High / Must)
+
+- [ ] **REQ-REV-01** Provide command-line review to confirm or correct flagged values.
+- [ ] **REQ-REV-02** Never label an export verified until review is complete.
+- [ ] **REQ-REV-03** Export reviewed results as JSON and CSV.
+- [ ] **REQ-REV-04** Retain original values, corrections and human verification state.
+- [ ] **REQ-REV-05** Warn that extracted amounts require human review before bookkeeping.
+
+### F8 — Evaluation harness and labelled set (High / Must)
+
+- [ ] **REQ-EVL-01** Provide at least 30 labelled synthetic/public documents covering supported types.
+- [ ] **REQ-EVL-02** Report per-field exact match; SRS’s 75% target is provisional, not a result.
+- [ ] **REQ-EVL-03** Report monetary amount and date correctness.
+- [ ] **REQ-EVL-04** Report table completeness and QA correctness (exact match and ANLS).
+- [ ] **REQ-EVL-05** Report median response time and peak RAM/VRAM per configuration.
+- [ ] **REQ-EVL-06** Verify the demonstration works with networking disabled.
+- [ ] **REQ-EVL-07** Include failure cases in results.
+- [ ] **REQ-EVL-08** Show summary metrics and accuracy by question type on Metrics/Eval screen.
+
+### F9 — Comparison and A/B inspection (Medium / Should)
+
+- [ ] **REQ-CMP-01** Compare at least two local models or quantisation levels on the same set by Week 9; conflicts with the fixed single-model/quantisation decision (C5).
+- [ ] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration.
+- [ ] **REQ-CMP-03** Show base and adapter answers, correctness and latency side by side or stacked.
+- [ ] **REQ-CMP-04** Filter comparison results by question type.
+
+### F10 — GUI and configuration (Medium / Should)
+
+- [ ] **REQ-GUI-01** Provide persistent navigation for Hub, Pages, Ask QA, Compare, Metrics and Config.
+- [ ] **REQ-GUI-02** Hub lists documents, page counts/status and type filters.
+- [ ] **REQ-GUI-03** Show active model, quantisation and adapter state.
+- [ ] **REQ-GUI-04** Configure adapter use, token limit and pixel presets, then apply.
+- [ ] **REQ-GUI-05** Show student/LoRA specifications and teacher-cache status.
+- [ ] **REQ-GUI-06** Clearly indicate local processing.
+- [ ] **REQ-GUI-07** Display flagged values, allow correction and export.
+
+### F11 — Distillation/fine-tuning and optional cloud baseline (Low / Could)
+
+- [ ] **REQ-OPT-01** Report any experiment only from measurements, or document it as a plan.
+- [ ] **REQ-OPT-02** Quality-check teacher outputs and comply with applicable terms.
+- [ ] **REQ-OPT-03** Cloud baseline off by default, capped and visibly labelled (user fixed decision: no cloud hosting/use).
+- [ ] **REQ-OPT-04** Never silently route private documents to a cloud service.
+- [ ] **REQ-OPT-05** Show training loss and teacher-cache status only if an experiment has run.
+- [ ] **REQ-OPT-06** Distiller sends resized JPEGs to Gemini and parses JSON Q&A pairs (conflicts with no Gemini; C6).
+- [ ] **REQ-OPT-07** Cache teacher records, skip cached images and pace requests by 7 seconds (C6).
+- [ ] **REQ-OPT-08** Apply specified retry/backoff and model-fallback behavior for teacher HTTP errors (C6).
+- [ ] **REQ-OPT-09** Filter records and require at least 40 distilled images before training (C6).
+- [ ] **REQ-OPT-10** Train specified QLoRA adapter for 3 epochs on two GPUs (conflicts with no retraining; C6).
+- [ ] **REQ-OPT-11** Resume from latest LoRA checkpoint (C6).
+- [ ] **REQ-OPT-12** Evaluate zero-shot base and distilled student with ANLS/numeric-match (C6).
+
+## Nonfunctional requirements
+
+### Performance
+
+- [ ] **NFR-PERF-01** Report median per-document and per-question time for each configuration; numerical targets remain TBD.
+- [ ] **NFR-PERF-02** Fit laptop RAM/VRAM limits and report peak usage.
+- [ ] **NFR-PERF-03** Keep the GUI responsive during inference and show progress.
+- [ ] **NFR-PERF-04** Bound pages and image pixels to manage memory.
+
+### Safety
+
+- [ ] **NFR-SAF-01** Never export a monetary value as verified without human review.
+- [ ] **NFR-SAF-02** Never claim 100% accuracy or authority for extracted values.
+- [ ] **NFR-SAF-03** Do not approve payments, file taxes, reconcile live accounts or give investment advice.
+
+### Security and privacy
+
+- [ ] **NFR-SEC-01** By default, no document or question leaves the device.
+- [ ] **NFR-SEC-02** Any cloud use must be explicit, opted into and visibly labelled; fixed decision is local-only.
+- [ ] **NFR-SEC-03** Store documents and outputs only in user-chosen local folders.
+- [ ] **NFR-SEC-04** Document that local processing does not secure an infected/shared device.
+
+### Quality
+
+- [ ] **NFR-QUA-01** Model/parsing failures show errors and do not corrupt saved files.
+- [ ] **NFR-QUA-02** A new user can extract/export an invoice using the setup guide.
+- [ ] **NFR-QUA-03** SRS portability target is Windows/macOS/Linux with Python; Docker/web approach is a deviation to document.
+- [ ] **NFR-QUA-04** Model name, runtime and schema configurable without code changes.
+- [ ] **NFR-QUA-05** Reported results reproducible using evaluation scripts.
+
+## Business rules
+
+- [ ] **BR-01** Use only academically licensed software/weights and retain notices/attribution.
+- [ ] **BR-02** Use synthetic/public test documents; obtain permission for private documents.
+- [ ] **BR-03** Always show whether processing is local or cloud.
+- [ ] **BR-04** A person verifies extracted values before bookkeeping or decisions.
+- [ ] **BR-05** Follow project change control and Week 4/Week 9 freeze dates.
+- [ ] **BR-06** Follow GIKI academic-integrity policies.
+
+## SRS TBD register and dispositions
+
+| SRS item | SRS gap | Milestone-1 disposition |
+|---|---|---|
+| TBD-01 | Camera capture is shown only in a wireframe; DOCX/TXT conflict with older scope. | DOCX/TXT explicitly included by user. Camera not in the requested import list; treat as excluded unless user says otherwise. |
+| TBD-02 | Four-page cap conflicts with single-page PDF scope. | User explicitly requires a 4-page cap; resolved. |
+| TBD-03 | Voice input appears only in a wireframe. | Still open; offline/local speech input approach and whether to include need confirmation. |
+| TBD-04 | SRS allows proof-of-concept model substitution. | Fixed Qwen3-VL-4B-Instruct NF4 model; resolved. |
+| TBD-05 | Mobile-shaped wireframes conflict with desktop product scope. | User requires a normal desktop web layout; resolved. |
+| TBD-06 | Wireframe accuracy figures are illustrative. | Use measured results only; label unmeasured outcomes not verified. |
+| TBD-07 | Numerical performance targets await proof of concept. | No GPU in this Codespace; report measured values only and leave target TBD. |
+| TBD-08 | Product name differs across source artefacts. | Use “Local Finance Document Assistant” from the user's fixed description. |
+| TBD-09 | CLI review Must vs GUI Should priority is unclear. | User explicitly requires command-line and UI review; both are in scope. |
+| TBD-10 | Gemini/cloud training diagrams conflict with local-by-default scope. | User forbids Gemini and retraining and requires offline operation after download; do not invoke cloud services. |
+| TBD-11 | PDF rendering is 150 DPI in diagrams but preview is 200 DPI in a wireframe. | Treat as separate stages: 150 DPI processing render and 200 DPI preview, subject to confirmation if a single DPI is intended. |
+| TBD-12 | Diagrams omit field extraction, validation and human review. | Follow the written F3, F6 and F7 requirements; diagrams do not override them. |
+
+## Conflicts and implementation decisions
+
+1. **C1 — Runtime:** SRS REQ-INF-01 names Ollama/llama.cpp, while the fixed implementation is Transformers with `distill_pipeline.py`. Use Transformers and record this as a deviation.
+2. **C2 — UI/platform:** SRS describes a local Python desktop application; fixed implementation is a React/Vite/TypeScript web UI with FastAPI. Use the fixed web stack and record the deviation.
+3. **C3 — Model:** SRS permits a Week 4 model substitution; fixed decision requires Qwen3-VL-4B-Instruct NF4 and the released packed adapter. Do not substitute or retrain.
+4. **C4 — Cloud/F11:** SRS includes Gemini teacher generation and an optional cloud baseline; fixed decisions require no Gemini, no retraining and offline operation after download. F11 training/cloud execution is therefore not in scope; inspect existing training code against F11 without running it.
+5. **C5 — Model comparison:** REQ-CMP-01 asks for two models or quantisation levels, but the fixed decision prohibits substituting the specified model/quantisation. Base-vs-adapter A/B (REQ-CMP-03) is possible but may not satisfy CMP-01. **Needs user decision:** allow a second quantisation of the same base solely for comparison, or mark CMP-01 blocked and compare adapter on/off only?
+6. **C6 — F11 implementation:** REQ-OPT-06–12 describe calling Gemini and training. Fixed instructions prohibit both. Keep these requirements explicitly not implemented/not verified; check the existing notebook/code against them without executing training or network calls.
+7. **C7 — DPI:** Distinguish the SRS's 150-DPI processing render from the 200-DPI preview. If both refer to the same image, confirm which value takes precedence.
+
+The required web UI, Transformers runtime and ChromaDB deviations must be recorded in `docs/deviations.md` in a later milestone. This milestone only establishes the baseline.
