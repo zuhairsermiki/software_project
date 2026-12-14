@@ -54,7 +54,7 @@ Every item below is **pending and not verified**; no feature tests have run.
 - [ ] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions.
 - [ ] **REQ-QA-05** Use deterministic arithmetic on extracted numbers where possible.
 - [ ] **REQ-QA-06** Include at least 20 scored questions in evaluation.
-- [ ] **REQ-QA-07** Voice question input is a “Could” requirement; scope is unresolved (TBD-03).
+- [ ] **REQ-QA-07** Voice question input is excluded by user decision; not implemented or verified.
 
 ### F6 — Deterministic validation and uncertainty flags (High / Must)
 
@@ -86,7 +86,7 @@ Every item below is **pending and not verified**; no feature tests have run.
 
 ### F9 — Comparison and A/B inspection (Medium / Should)
 
-- [ ] **REQ-CMP-01** Compare at least two local models or quantisation levels on the same set by Week 9; conflicts with the fixed single-model/quantisation decision (C5).
+- [ ] **REQ-CMP-01** Blocked by user decision: keep the exact Qwen NF4 setup and compare base vs adapter only; not implemented or verified.
 - [ ] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration.
 - [ ] **REQ-CMP-03** Show base and adapter answers, correctness and latency side by side or stacked.
 - [ ] **REQ-CMP-04** Filter comparison results by question type.
@@ -161,7 +161,7 @@ Every item below is **pending and not verified**; no feature tests have run.
 |---|---|---|
 | TBD-01 | Camera capture is shown only in a wireframe; DOCX/TXT conflict with older scope. | DOCX/TXT explicitly included by user. Camera not in the requested import list; treat as excluded unless user says otherwise. |
 | TBD-02 | Four-page cap conflicts with single-page PDF scope. | User explicitly requires a 4-page cap; resolved. |
-| TBD-03 | Voice input appears only in a wireframe. | Still open; offline/local speech input approach and whether to include need confirmation. |
+| TBD-03 | Voice input appears only in a wireframe. | User decision: exclude voice input; REQ-QA-07 is out of scope. |
 | TBD-04 | SRS allows proof-of-concept model substitution. | Fixed Qwen3-VL-4B-Instruct NF4 model; resolved. |
 | TBD-05 | Mobile-shaped wireframes conflict with desktop product scope. | User requires a normal desktop web layout; resolved. |
 | TBD-06 | Wireframe accuracy figures are illustrative. | Use measured results only; label unmeasured outcomes not verified. |
@@ -178,7 +178,7 @@ Every item below is **pending and not verified**; no feature tests have run.
 2. **C2 — UI/platform:** SRS describes a local Python desktop application; fixed implementation is a React/Vite/TypeScript web UI with FastAPI. Use the fixed web stack and record the deviation.
 3. **C3 — Model:** SRS permits a Week 4 model substitution; fixed decision requires Qwen3-VL-4B-Instruct NF4 and the released packed adapter. Do not substitute or retrain.
 4. **C4 — Cloud/F11:** SRS includes Gemini teacher generation and an optional cloud baseline; fixed decisions require no Gemini, no retraining and offline operation after download. F11 training/cloud execution is therefore not in scope; inspect existing training code against F11 without running it.
-5. **C5 — Model comparison:** REQ-CMP-01 asks for two models or quantisation levels, but the fixed decision prohibits substituting the specified model/quantisation. Base-vs-adapter A/B (REQ-CMP-03) is possible but may not satisfy CMP-01. **Needs user decision:** allow a second quantisation of the same base solely for comparison, or mark CMP-01 blocked and compare adapter on/off only?
+5. **C5 — Model comparison:** REQ-CMP-01 asks for two models or quantisation levels, but the fixed decision prohibits substituting the specified model/quantisation. User decided to retain Qwen NF4 and compare base-vs-adapter only; mark CMP-01 blocked because this does not meet its two-model/quantisation criterion.
 6. **C6 — F11 implementation:** REQ-OPT-06–12 describe calling Gemini and training. Fixed instructions prohibit both. Keep these requirements explicitly not implemented/not verified; check the existing notebook/code against them without executing training or network calls.
 7. **C7 — DPI:** Distinguish the SRS's 150-DPI processing render from the 200-DPI preview. If both refer to the same image, confirm which value takes precedence.
 
