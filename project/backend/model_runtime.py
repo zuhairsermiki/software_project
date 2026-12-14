@@ -116,6 +116,22 @@ class ModelRuntime:
         self._pipeline: Any | None = None
         self._load_lock = threading.Lock()
         self._inference_lock = threading.Lock()
+        self.max_new_tokens = 128
+        self.max_pixels = 1280 * 32 * 32
+
+    def configure(self, *, max_new_tokens: int, max_pixels: int) -> None:
+        with self._inference_lock:
+            self.max_new_tokens = max_new_tokens
+            self.max_pixels = max_pixels
+            if self._pipeline is not None:
+                self._pipeline.max_pixels = max_pixels
+                processor = getattr(self._pipeline, "_processor", None)
+                image_processor = getattr(processor, "image_processor", None)
+                if image_processor is not None:
+                    image_processor.size = {
+                        "shortest_edge": 256 * 32 * 32,
+                        "longest_edge": max_pixels,
+                    }
 
     def _get_pipeline(self) -> Any:
         if self._pipeline is None:
@@ -127,13 +143,19 @@ class ModelRuntime:
                         )
                     )
                     self._pipeline = loader()
+                    self._pipeline.max_pixels = self.max_pixels
         return self._pipeline
 
     def answer(self, images: Any, question: str, use_adapter: bool = True) -> dict[str, Any]:
         pipeline = self._get_pipeline()
         start = time.perf_counter()
         with self._inference_lock:
-            answer = pipeline.answer(images, question, use_adapter=use_adapter)
+            answer = pipeline.answer(
+                images,
+                question,
+                use_adapter=use_adapter,
+                max_new_tokens=self.max_new_tokens,
+            )
         return {
             "answer": answer,
             "response_time_seconds": time.perf_counter() - start,

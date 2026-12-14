@@ -50,7 +50,11 @@ class ModelRuntimeTests(unittest.TestCase):
         self.assertIn("answer", result)
         self.assertGreaterEqual(result["response_time_seconds"], 0)
         self.assertEqual(
-            ("What is the total?", {"use_adapter": True}), pipeline.calls[0]
+            (
+                "What is the total?",
+                {"use_adapter": True, "max_new_tokens": 128},
+            ),
+            pipeline.calls[0],
         )
 
     def test_serializes_concurrent_inference(self):

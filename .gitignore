@@ -4,6 +4,8 @@
 
 *.pkl
 
+project/frontend/dist/
+*.tsbuildinfo
 .venv/
 node_modules/
 __pycache__/
@@ -23,5 +25,6 @@ chroma_db/
 **/chroma.sqlite3
 
 /uploads/
+**/uploads/
 /data/uploads/
 /instance/uploads/

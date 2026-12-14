@@ -53,7 +53,7 @@ check was not run.
 - [ ] **REQ-QA-01** Answer only from information visible in the supplied document.
 - [x] **REQ-QA-02** Show source page and response time with each answer; API test passed.
 - [ ] **REQ-QA-03** Support span, multi-span, count and arithmetic question types.
-- [ ] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions.
+- [x] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions; frontend build and flag persistence API test passed.
 - [ ] **REQ-QA-05** Use deterministic arithmetic on extracted numbers where possible.
 - [ ] **REQ-QA-06** Include at least 20 scored questions in evaluation.
 - [ ] **REQ-QA-07** Voice question input is excluded by user decision; not implemented or verified.
@@ -95,13 +95,13 @@ check was not run.
 
 ### F10 — GUI and configuration (Medium / Should)
 
-- [ ] **REQ-GUI-01** Provide persistent navigation for Hub, Pages, Ask QA, Compare, Metrics and Config.
-- [ ] **REQ-GUI-02** Hub lists documents, page counts/status and type filters.
-- [ ] **REQ-GUI-03** Show active model, quantisation and adapter state.
-- [ ] **REQ-GUI-04** Configure adapter use, token limit and pixel presets, then apply.
-- [ ] **REQ-GUI-05** Show student/LoRA specifications and teacher-cache status.
-- [ ] **REQ-GUI-06** Clearly indicate local processing.
-- [ ] **REQ-GUI-07** Display flagged values, allow correction and export.
+- [x] **REQ-GUI-01** Provide persistent navigation for Hub, Pages, Ask QA, Compare, Metrics and Config; frontend production build passed.
+- [x] **REQ-GUI-02** Hub lists documents, page counts/status and type filters.
+- [x] **REQ-GUI-03** Show active model, quantisation and adapter state.
+- [x] **REQ-GUI-04** Configure adapter use, token limit and pixel presets, then apply; settings API test passed.
+- [ ] **REQ-GUI-05** Show student/LoRA specifications and teacher-cache status; the UI identifies the released adapter and cache status, but detailed LoRA hyperparameters remain not verified.
+- [x] **REQ-GUI-06** Clearly indicate local processing.
+- [x] **REQ-GUI-07** Display flagged values, allow correction and export; review/export API tests passed.
 
 ### F11 — Distillation/fine-tuning and optional cloud baseline (Low / Could)
 
@@ -221,3 +221,15 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
 - Twenty-six automated tests passed. These tests use fake model outputs; real
   inference, successful LibreOffice conversion, and network-isolated Chroma
   behavior remain not verified.
+
+## Milestone 5 implementation and verification
+
+- Added the desktop React UI with persistent Hub, Pages, Ask QA, Compare,
+  Metrics and Config navigation, following the extracted SRS wireframes.
+- Connected import/history, page selection, configuration, Q&A and base/adapter
+  comparison to the local API. Added QA answer history/flagging and field/table
+  review and export controls.
+- Frontend production build passed; all 28 backend tests passed using fake
+  model responses. No interactive browser session or real-model inference was
+  run; both remain not verified. Metrics intentionally show no results until
+  the evaluation harness is implemented and run.

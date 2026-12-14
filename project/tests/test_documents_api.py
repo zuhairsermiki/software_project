@@ -32,6 +32,10 @@ class FakeModelRuntime:
 
     def __init__(self):
         self.extraction_raw = '{"vendor":"Example","total":"12.00"}'
+        self.settings = {}
+
+    def configure(self, **settings):
+        self.settings = settings
 
     def answer(self, images, question, use_adapter=True):
         return {
@@ -63,20 +67,39 @@ class FakeHistoryStore:
         self.records = {}
 
     def save_document(self, document, original):
+        source_path = (
+            self.data_dir / "uploads" / document.id / document.filename
+        )
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        source_path.write_bytes(original)
         record = {
             "document_id": document.id,
             "filename": document.filename,
             "page_count": document.page_count,
             "active_pages": document.active_pages,
-            "source_path": str(self.data_dir / "uploads" / document.id / document.filename),
+            "source_path": str(source_path),
             "status": "imported",
             "created_at": "2026-01-01T00:00:00+00:00",
             "updated_at": "2026-01-01T00:00:00+00:00",
             "fields": None,
             "table": None,
             "review": None,
+            "table_review": None,
+            "qa_history": [],
         }
         self.records[document.id] = record
+        return record
+
+    def replace_page_selection(self, document):
+        record = self.records[document.id]
+        record["page_count"] = document.page_count
+        record["active_pages"] = document.active_pages
+        record["status"] = "imported"
+        record["fields"] = None
+        record["table"] = None
+        record["review"] = None
+        record["table_review"] = None
+        record["qa_history"] = []
         return record
 
     def get_record(self, document_id):
@@ -91,6 +114,22 @@ class FakeHistoryStore:
         record["review"] = begin_review(fields, flags)
         record["status"] = "needs_review"
         return copy.deepcopy(record)
+
+    def save_answer(self, document_id, **answer):
+        item = {
+            "answer_id": "fake-answer-id",
+            **answer,
+            "flagged_for_review": False,
+        }
+        self.records[document_id]["qa_history"].append(item)
+        return item
+
+    def flag_answer(self, document_id, answer_id):
+        for answer in self.records[document_id]["qa_history"]:
+            if answer["answer_id"] == answer_id:
+                answer["flagged_for_review"] = True
+                return answer
+        raise FileNotFoundError(answer_id)
 
     def save_table(self, document_id, table, flags):
         record = self.records[document_id]
@@ -212,6 +251,18 @@ class DocumentApiTests(unittest.TestCase):
 
         self.assertEqual("fake answer", question.json()["answer"])
         self.assertEqual(1, question.json()["page_number"])
+        answer_id = question.json()["answer_id"]
+        history = self.client.get(f"/api/history/{self.document_id}").json()
+        self.assertEqual("What is the total?", history["qa_history"][0]["question"])
+        flagged = self.client.post(
+            f"/api/documents/{self.document_id}/questions/flag",
+            json={"answer_id": answer_id},
+        )
+        self.assertTrue(flagged.json()["flagged_for_review"])
+        updated_history = self.client.get(
+            f"/api/history/{self.document_id}"
+        ).json()
+        self.assertTrue(updated_history["qa_history"][0]["flagged_for_review"])
         self.assertEqual("Example", fields.json()["fields"]["vendor"])
         self.assertIsNone(fields.json()["fields"]["tax"])
         self.assertEqual([], fields.json()["fields"]["line_items"])
@@ -321,6 +372,33 @@ class DocumentApiTests(unittest.TestCase):
 
         self.assertEqual(422, denied.status_code)
         self.assertEqual([1, 2, 3, 4, 5], allowed.json()["active_pages"])
+
+    def test_page_selection_persists_and_invalidates_old_results(self):
+        response = self.client.post(
+            "/api/documents",
+            files={"file": ("statement.pdf", multipage_pdf_bytes(), "application/pdf")},
+        )
+        document_id = response.json()["document_id"]
+        selected = self.client.post(
+            f"/api/documents/{document_id}/pages/select",
+            json={"selected_pages": [5, 2], "override_page_cap": False},
+        )
+        record = self.client.get(f"/api/history/{document_id}").json()
+
+        self.assertEqual([5, 2], selected.json()["active_pages"])
+        self.assertEqual("imported", record["status"])
+        self.assertIsNone(record["fields"])
+
+    def test_settings_are_local_and_persisted_through_the_api(self):
+        response = self.client.put(
+            "/api/config",
+            json={"use_adapter": False, "max_new_tokens": 160, "max_pages": 6},
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertFalse(response.json()["use_adapter"])
+        self.assertEqual(160, response.json()["max_new_tokens"])
+        self.assertEqual("local", response.json()["processing"])
+        self.assertEqual({"max_new_tokens": 160, "max_pixels": 1_310_720}, self.runtime.settings)
 
 
 if __name__ == "__main__":

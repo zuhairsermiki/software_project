@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -13,14 +14,13 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from project.backend.documents import (
-    DEFAULT_MAX_PAGES,
-    DEFAULT_MAX_PIXELS,
     MAX_CONFIGURABLE_PAGES,
     MAX_CONFIGURABLE_PIXELS,
     MAX_UPLOAD_BYTES,
     ImportedDocument,
     import_document,
 )
+from project.backend.config import SettingsStore
 from project.backend.history import HistoryStore
 from project.backend.model_runtime import ModelRuntime
 from project.backend.review import (
@@ -37,7 +37,7 @@ from project.backend.validation import validate_fields, validate_table
 class QuestionRequest(BaseModel):
     page_number: int = Field(ge=1)
     question: str = Field(min_length=1, max_length=4000)
-    use_adapter: bool = True
+    use_adapter: bool | None = None
 
 
 class CompareQuestionRequest(BaseModel):
@@ -47,12 +47,12 @@ class CompareQuestionRequest(BaseModel):
 
 class ExtractionRequest(BaseModel):
     page_number: int = Field(ge=1)
-    use_adapter: bool = True
+    use_adapter: bool | None = None
 
 
 class TableExtractionRequest(BaseModel):
     page_number: int = Field(ge=1)
-    use_adapter: bool = True
+    use_adapter: bool | None = None
 
 
 class ReviewRequest(BaseModel):
@@ -63,6 +63,22 @@ class ReviewRequest(BaseModel):
 class ExportRequest(BaseModel):
     format: str = Field(pattern="^(json|csv)$")
     verified: bool = True
+
+
+class PageSelectionRequest(BaseModel):
+    selected_pages: list[int]
+    override_page_cap: bool = False
+
+
+class FlagAnswerRequest(BaseModel):
+    answer_id: str
+
+
+class ConfigPatch(BaseModel):
+    use_adapter: bool | None = None
+    max_new_tokens: int | None = Field(default=None, ge=16, le=256)
+    max_pixels: int | None = Field(default=None, ge=1, le=MAX_CONFIGURABLE_PIXELS)
+    max_pages: int | None = Field(default=None, ge=1, le=MAX_CONFIGURABLE_PAGES)
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -128,8 +144,16 @@ def create_app(
         allow_headers=["Content-Type"],
     )
     app.state.documents = {}
-    app.state.model_runtime = model_runtime or ModelRuntime()
+    runtime = model_runtime or ModelRuntime()
+    settings_store = SettingsStore(store.data_dir)
+    initial_settings = settings_store.get()
+    runtime.configure(
+        max_new_tokens=initial_settings["max_new_tokens"],
+        max_pixels=initial_settings["max_pixels"],
+    )
+    app.state.model_runtime = runtime
     app.state.history_store = store
+    app.state.settings_store = settings_store
 
     @app.get("/api/health")
     def health():
@@ -138,12 +162,8 @@ def create_app(
     @app.post("/api/documents")
     async def upload_document(
         file: UploadFile = File(...),
-        max_pages: int = Form(
-            DEFAULT_MAX_PAGES, ge=1, le=MAX_CONFIGURABLE_PAGES
-        ),
-        max_pixels: int = Form(
-            DEFAULT_MAX_PIXELS, ge=1, le=MAX_CONFIGURABLE_PIXELS
-        ),
+        max_pages: int | None = Form(None, ge=1, le=MAX_CONFIGURABLE_PAGES),
+        max_pixels: int | None = Form(None, ge=1, le=MAX_CONFIGURABLE_PIXELS),
         selected_pages: str | None = Form(None),
         override_page_cap: bool = Form(False),
     ):
@@ -158,9 +178,9 @@ def create_app(
                 file.filename or "",
                 data,
                 selected_pages=selected,
-                max_pages=max_pages,
+                max_pages=max_pages or app.state.settings_store.get()["max_pages"],
                 override_page_cap=override_page_cap,
-                max_pixels=max_pixels,
+                max_pixels=max_pixels or app.state.settings_store.get()["max_pixels"],
             )
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -197,13 +217,60 @@ def create_app(
         page.preview.save(buffer, format="PNG")
         return Response(content=buffer.getvalue(), media_type="image/png")
 
+    @app.post("/api/documents/{document_id}/pages/select")
+    def select_pages(document_id: str, request: PageSelectionRequest):
+        try:
+            record = app.state.history_store.get_record(document_id)
+            source = Path(record["source_path"])
+            if not source.is_file():
+                raise FileNotFoundError(f"Original document is missing at {source}")
+            document = import_document(
+                record["filename"],
+                source.read_bytes(),
+                selected_pages=request.selected_pages,
+                max_pages=app.state.settings_store.get()["max_pages"],
+                override_page_cap=request.override_page_cap,
+                max_pixels=app.state.settings_store.get()["max_pixels"],
+            )
+            document.id = document_id
+            updated = app.state.history_store.replace_page_selection(document)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        app.state.documents[document_id] = document
+        return {
+            "document_id": document_id,
+            "page_count": updated["page_count"],
+            "active_pages": updated["active_pages"],
+            "status": updated["status"],
+        }
+
     @app.post("/api/documents/{document_id}/questions")
     def ask_question(document_id: str, request: QuestionRequest):
         _, page = get_page(document_id, request.page_number)
-        result = app.state.model_runtime.answer(
-            [page.image], request.question, use_adapter=request.use_adapter
+        use_adapter = (
+            request.use_adapter
+            if request.use_adapter is not None
+            else app.state.settings_store.get()["use_adapter"]
         )
-        return {**result, "page_number": request.page_number, "processing": "local"}
+        result = app.state.model_runtime.answer(
+            [page.image], request.question, use_adapter=use_adapter
+        )
+        entry = app.state.history_store.save_answer(
+            document_id,
+            question=request.question,
+            answer=result["answer"],
+            page_number=request.page_number,
+            response_time_seconds=result["response_time_seconds"],
+            use_adapter=use_adapter,
+        )
+        return {
+            **result,
+            "answer_id": entry["answer_id"],
+            "page_number": request.page_number,
+            "processing": "local",
+        }
 
     @app.post("/api/documents/{document_id}/questions/compare")
     def compare_question(document_id: str, request: CompareQuestionRequest):
@@ -221,11 +288,26 @@ def create_app(
             "processing": "local",
         }
 
+    @app.post("/api/documents/{document_id}/questions/flag")
+    def flag_question_answer(document_id: str, request: FlagAnswerRequest):
+        try:
+            answer = app.state.history_store.flag_answer(
+                document_id, request.answer_id
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return {"answer_id": request.answer_id, "flagged_for_review": True}
+
     @app.post("/api/documents/{document_id}/extract")
     def extract_fields(document_id: str, request: ExtractionRequest):
         _, page = get_page(document_id, request.page_number)
+        use_adapter = (
+            request.use_adapter
+            if request.use_adapter is not None
+            else app.state.settings_store.get()["use_adapter"]
+        )
         result = app.state.model_runtime.extract_json(
-            [page.image], use_adapter=request.use_adapter
+            [page.image], use_adapter=use_adapter
         )
         try:
             fields = _normalise_fields(_parse_json_object(result["raw_json"]))
@@ -247,8 +329,13 @@ def create_app(
     @app.post("/api/documents/{document_id}/tables/extract")
     def extract_table(document_id: str, request: TableExtractionRequest):
         _, page = get_page(document_id, request.page_number)
+        use_adapter = (
+            request.use_adapter
+            if request.use_adapter is not None
+            else app.state.settings_store.get()["use_adapter"]
+        )
         result = app.state.model_runtime.extract_table_json(
-            [page.image], use_adapter=request.use_adapter
+            [page.image], use_adapter=use_adapter
         )
         try:
             table = _parse_json_object(result["raw_json"])
@@ -297,6 +384,24 @@ def create_app(
             return app.state.history_store.get_record(document_id)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=404, detail="History record not found") from exc
+
+    @app.get("/api/config")
+    def get_config():
+        return app.state.settings_store.get()
+
+    @app.put("/api/config")
+    def update_config(request: ConfigPatch):
+        try:
+            settings = app.state.settings_store.update(
+                request.model_dump(exclude_unset=True)
+            )
+            app.state.model_runtime.configure(
+                max_new_tokens=settings["max_new_tokens"],
+                max_pixels=settings["max_pixels"],
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return settings
 
     @app.post("/api/documents/{document_id}/review")
     def review_values(document_id: str, request: ReviewRequest):

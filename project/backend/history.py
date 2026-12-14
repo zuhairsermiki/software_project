@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -95,6 +96,8 @@ class HistoryStore:
                 "fields": None,
                 "table": None,
                 "review": None,
+                "table_review": None,
+                "qa_history": [],
             }
             self._write_json(folder / "record.json", record)
             self._upsert_metadata(record)
@@ -203,6 +206,75 @@ class HistoryStore:
             self._write_json(self._record_path(document_id), record)
             self._upsert_metadata(record)
             return record
+
+    def replace_page_selection(self, document: ImportedDocument) -> dict[str, Any]:
+        with self._lock:
+            record = self._read_record(document.id)
+            page_dir = self.uploads_dir / document.id / "pages"
+            page_dir.mkdir(parents=True, exist_ok=True)
+            for entry in page_dir.iterdir():
+                if (
+                    entry.is_file()
+                    and entry.suffix == ".png"
+                    and (entry.name.startswith("page-") or entry.name.startswith("preview-"))
+                ):
+                    entry.unlink()
+            for number, page in document.pages.items():
+                page.image.save(page_dir / f"page-{number:04d}.png", format="PNG")
+                page.preview.save(page_dir / f"preview-{number:04d}.png", format="PNG")
+            record["page_count"] = document.page_count
+            record["active_pages"] = document.active_pages
+            record["status"] = "imported"
+            record["fields"] = None
+            record["table"] = None
+            record["review"] = None
+            record["table_review"] = None
+            record["qa_history"] = []
+            record["current_flags"] = []
+            record["updated_at"] = self._now()
+            self._write_json(self._record_path(document.id), record)
+            self._upsert_metadata(record)
+            return record
+
+    def save_answer(
+        self,
+        document_id: str,
+        *,
+        question: str,
+        answer: str,
+        page_number: int,
+        response_time_seconds: float,
+        use_adapter: bool,
+    ) -> dict[str, Any]:
+        with self._lock:
+            record = self._read_record(document_id)
+            entry = {
+                "answer_id": str(uuid.uuid4()),
+                "question": question,
+                "answer": answer,
+                "page_number": page_number,
+                "response_time_seconds": response_time_seconds,
+                "use_adapter": use_adapter,
+                "flagged_for_review": False,
+                "created_at": self._now(),
+            }
+            record.setdefault("qa_history", []).append(entry)
+            record["updated_at"] = self._now()
+            self._write_json(self._record_path(document_id), record)
+            self._upsert_metadata(record)
+            return entry
+
+    def flag_answer(self, document_id: str, answer_id: str) -> dict[str, Any]:
+        with self._lock:
+            record = self._read_record(document_id)
+            for answer in record.get("qa_history", []):
+                if answer["answer_id"] == answer_id:
+                    answer["flagged_for_review"] = True
+                    record["updated_at"] = self._now()
+                    self._write_json(self._record_path(document_id), record)
+                    self._upsert_metadata(record)
+                    return answer
+            raise FileNotFoundError(f"Answer not found: {answer_id}")
 
     def update_record(self, document_id: str, record: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
