@@ -1,11 +1,13 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
 from project.backend.documents import DocumentPage, ImportedDocument
-from project.backend.history import HistoryStore
+from project.backend.history import HistoryStore, default_data_dir
 from project.backend.review_cli import review_document
 from project.backend.review import (
     apply_review_actions,
@@ -112,6 +114,20 @@ class ReviewTests(unittest.TestCase):
 
 
 class HistoryTests(unittest.TestCase):
+    def test_windows_default_data_dir_uses_local_appdata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.dict(
+                os.environ,
+                {
+                    "LOCAL_FINANCE_DATA_DIR": "",
+                    "LOCALAPPDATA": directory,
+                },
+            ):
+                self.assertEqual(
+                    Path(directory) / "LocalFinanceDocumentAssistant" / "data",
+                    default_data_dir(),
+                )
+
     def test_history_persists_document_pages_and_extraction_without_embedding_model(self):
         with tempfile.TemporaryDirectory() as directory:
             store = HistoryStore(Path(directory))
@@ -139,6 +155,14 @@ class HistoryTests(unittest.TestCase):
                 fields,
                 [{"field": "date", "reason": "Value is missing"}],
             )
+            store.save_answer(
+                document.id,
+                question="What is the total?",
+                answer="12.00",
+                page_number=1,
+                response_time_seconds=0.25,
+                use_adapter=True,
+            )
 
             restored = HistoryStore(Path(directory))
             record = restored.get_record(document.id)
@@ -146,6 +170,7 @@ class HistoryTests(unittest.TestCase):
 
             self.assertEqual("needs_review", record["status"])
             self.assertEqual(fields, record["review"]["original_values"])
+            self.assertEqual("12.00", record["qa_history"][0]["answer"])
             self.assertEqual([document.id], [item["document_id"] for item in restored.list_documents()])
             self.assertEqual((32, 24), loaded.pages[1].image.size)
             store.close()

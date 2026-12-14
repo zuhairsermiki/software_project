@@ -92,6 +92,25 @@ class EvaluationReport(BaseModel):
     documents: dict[str, list[dict[str, Any]]]
 
 
+def _question_with_recent_context(
+    question: str, qa_history: list[dict[str, Any]]
+) -> str:
+    recent = qa_history[-4:]
+    if not recent:
+        return question
+    turns = []
+    for item in recent:
+        turns.append(
+            f"User (page {item['page_number']}): {item['question']}\n"
+            f"Assistant: {item['answer']}"
+        )
+    return (
+        "Previous conversation from this document, for follow-up context only:\n"
+        + "\n\n".join(turns)
+        + f"\n\nCurrent question: {question}"
+    )
+
+
 def _parse_json_object(raw: str) -> dict[str, Any]:
     if not isinstance(raw, str):
         raise ValueError("Model output was not text")
@@ -261,13 +280,16 @@ def create_app(
     @app.post("/api/documents/{document_id}/questions")
     def ask_question(document_id: str, request: QuestionRequest):
         _, page = get_page(document_id, request.page_number)
+        history = app.state.history_store.get_record(document_id).get("qa_history", [])
         use_adapter = (
             request.use_adapter
             if request.use_adapter is not None
             else app.state.settings_store.get()["use_adapter"]
         )
         result = app.state.model_runtime.answer(
-            [page.image], request.question, use_adapter=use_adapter
+            [page.image],
+            _question_with_recent_context(request.question, history),
+            use_adapter=use_adapter,
         )
         entry = app.state.history_store.save_answer(
             document_id,
@@ -287,11 +309,13 @@ def create_app(
     @app.post("/api/documents/{document_id}/questions/compare")
     def compare_question(document_id: str, request: CompareQuestionRequest):
         _, page = get_page(document_id, request.page_number)
+        history = app.state.history_store.get_record(document_id).get("qa_history", [])
+        question = _question_with_recent_context(request.question, history)
         base = app.state.model_runtime.answer(
-            [page.image], request.question, use_adapter=False
+            [page.image], question, use_adapter=False
         )
         adapter = app.state.model_runtime.answer(
-            [page.image], request.question, use_adapter=True
+            [page.image], question, use_adapter=True
         )
         return {
             "base": base,

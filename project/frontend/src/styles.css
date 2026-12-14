@@ -168,9 +168,13 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 .answer-meta, .variant-head { display: flex; justify-content: space-between; align-items: center; color: #46876d; font-size: 9px; font-weight: 700; }
 .answer-card p { margin: 12px 0; color: #183c31; font: 700 17px Manrope,sans-serif; line-height: 1.4; }
 .answer-actions { display: flex; gap: 13px; padding-top: 9px; border-top: 1px solid #d8ede3; }
-.qa-history { margin-top: 19px; }
-.history-answer { display: flex; justify-content: space-between; width: 100%; gap: 10px; padding: 8px 0; color: #536179; text-align: left; background: transparent; border: 0; border-bottom: 1px solid #f0f2f6; font-size: 10px; }
-.history-answer small { flex: 0 0 auto; color: #9aa4b3; font-size: 9px; }
+.qa-history { display: grid; gap: 10px; max-height: 520px; margin-top: 19px; overflow: auto; }
+.conversation-entry { padding: 12px; border: 1px solid #e8edf4; border-radius: 9px; background: #fbfcfe; }
+.conversation-entry time { color: #9aa4b3; font-size: 9px; font-weight: 500; }
+.conversation-question { margin: 11px 0; color: #35445c; font-size: 11px; font-weight: 700; line-height: 1.5; }
+.conversation-answer { margin: 10px 0; color: #263650; font-size: 11px; line-height: 1.55; white-space: pre-wrap; }
+.conversation-entry .answer-actions { flex-wrap: wrap; }
+.conversation-entry .text-button:disabled { color: #8c9aab; cursor: default; }
 
 .compare-runner { display: grid; grid-template-columns: auto minmax(220px,1fr) auto; align-items: center; gap: 10px; padding: 13px; }
 .compare-controls { display: flex; gap: 7px; }

@@ -33,11 +33,13 @@ class FakeModelRuntime:
     def __init__(self):
         self.extraction_raw = '{"vendor":"Example","total":"12.00"}'
         self.settings = {}
+        self.questions = []
 
     def configure(self, **settings):
         self.settings = settings
 
     def answer(self, images, question, use_adapter=True):
+        self.questions.append(question)
         return {
             "answer": "fake answer",
             "response_time_seconds": 0.01,
@@ -99,7 +101,6 @@ class FakeHistoryStore:
         record["table"] = None
         record["review"] = None
         record["table_review"] = None
-        record["qa_history"] = []
         return record
 
     def get_record(self, document_id):
@@ -268,6 +269,28 @@ class DocumentApiTests(unittest.TestCase):
         self.assertEqual([], fields.json()["fields"]["line_items"])
         self.assertEqual([["A", "12.00"]], table.json()["table"]["rows"])
 
+    def test_follow_up_questions_receive_recent_saved_conversation_context(self):
+        first_question = "Who is the vendor?"
+        follow_up = "What is its invoice number?"
+        self.client.post(
+            f"/api/documents/{self.document_id}/questions",
+            json={"page_number": 1, "question": first_question},
+        )
+        self.client.post(
+            f"/api/documents/{self.document_id}/questions",
+            json={"page_number": 1, "question": follow_up},
+        )
+
+        model_question = self.runtime.questions[-1]
+        self.assertIn(f"User (page 1): {first_question}", model_question)
+        self.assertIn("Assistant: fake answer", model_question)
+        self.assertIn(f"Current question: {follow_up}", model_question)
+        stored = self.client.get(f"/api/history/{self.document_id}").json()
+        self.assertEqual(
+            [first_question, follow_up],
+            [item["question"] for item in stored["qa_history"]],
+        )
+
     def test_invalid_model_json_is_reported_as_failed_extraction(self):
         self.runtime.extraction_raw = "not json"
         response = self.client.post(
@@ -379,6 +402,10 @@ class DocumentApiTests(unittest.TestCase):
             files={"file": ("statement.pdf", multipage_pdf_bytes(), "application/pdf")},
         )
         document_id = response.json()["document_id"]
+        question = self.client.post(
+            f"/api/documents/{document_id}/questions",
+            json={"page_number": 1, "question": "What is shown on page one?"},
+        )
         selected = self.client.post(
             f"/api/documents/{document_id}/pages/select",
             json={"selected_pages": [5, 2], "override_page_cap": False},
@@ -388,6 +415,9 @@ class DocumentApiTests(unittest.TestCase):
         self.assertEqual([5, 2], selected.json()["active_pages"])
         self.assertEqual("imported", record["status"])
         self.assertIsNone(record["fields"])
+        self.assertEqual(
+            question.json()["answer_id"], record["qa_history"][0]["answer_id"]
+        )
 
     def test_settings_are_local_and_persisted_through_the_api(self):
         response = self.client.put(

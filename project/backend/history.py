@@ -20,6 +20,9 @@ def default_data_dir() -> Path:
     override = os.environ.get("LOCAL_FINANCE_DATA_DIR")
     if override:
         return Path(override).expanduser().resolve()
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        return Path(local_app_data) / "LocalFinanceDocumentAssistant" / "data"
     return Path.home() / ".local" / "share" / "local-finance-document-assistant"
 
 
@@ -229,7 +232,6 @@ class HistoryStore:
             record["table"] = None
             record["review"] = None
             record["table_review"] = None
-            record["qa_history"] = []
             record["current_flags"] = []
             record["updated_at"] = self._now()
             self._write_json(self._record_path(document.id), record)

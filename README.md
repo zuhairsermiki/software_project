@@ -1,146 +1,168 @@
 # Local Finance Document Assistant
 
-Local, single-user invoice and financial-document review. The React UI and
-FastAPI service run in Docker on the same machine; host ports are published
-only on `127.0.0.1`. The application has no accounts, hosted service, or
-document cloud route.
+Local, single-user invoice and financial-document review. The recommended
+Windows setup runs the React/Vite UI and FastAPI service directly on the PC;
+Docker is not required. Services bind only to `127.0.0.1`. The application has
+no accounts or hosted service.
 
 The fixed model is `Qwen/Qwen3-VL-4B-Instruct` in 4-bit NF4 with double
 quantization and float16 compute, plus the packed adapter from release v1.0.
 The app loads it lazily, reuses it and serializes inference. Do not retrain or
 substitute the model.
 
-## Requirements
+## Run natively on Windows
 
-- Windows 10/11 with Docker Desktop using its WSL2 Linux-container backend,
-  or Linux with Docker Engine and Compose v2.30 or later.
-- A 64-bit x86 CPU with AVX2 support. No NVIDIA GPU, CUDA toolkit, or Linux
-  host installation is required.
-- 16 GB RAM or more is recommended for CPU inference; actual peak memory and
-  response time have not been measured.
-- Internet access for the initial image build and model download. Runtime
-  application containers have no outbound network access.
+Use 64-bit Windows 10/11 and install these prerequisites in PowerShell:
 
-## Run locally on Windows
+```powershell
+winget install --exact --id Python.Python.3.11
+winget install --exact --id OpenJS.NodeJS.LTS
+winget install --exact --id TheDocumentFoundation.LibreOffice
+```
 
-Install Docker Desktop, enable its WSL2 backend, and open PowerShell. Clone the
-repository if it is not already on your PC:
+Reopen PowerShell after installation. Python 3.11, Node.js 22 or later, and
+LibreOffice are needed. A 64-bit x86 CPU with AVX2 is required; 16 GB RAM or
+more is recommended. CPU inference can be very slow, and peak memory and
+response time have not been measured. No GPU or Docker installation is needed.
+
+Clone the repository if it is not already on your PC, then install the CPU-only
+Python dependencies and frontend:
 
 ```powershell
 git clone https://github.com/zuhairsermiki/software_project.git
 Set-Location software_project
+.\scripts\setup_windows.ps1
 ```
 
-Build the CPU-only backend and frontend images. This installs CPU PyTorch,
-bitsandbytes' CPU backend, and LibreOffice inside the backend image; it does
-not download model weights:
+Download and checksum-verify the release pipeline and base model once, while
+online. This is a large download; weights remain on your PC and are not
+committed:
 
 ```powershell
-docker compose build
+.\scripts\setup_windows.ps1 -DownloadModel
 ```
 
-Check that the backend container is using CPU PyTorch:
+The setup uses CPU PyTorch with the fixed Qwen NF4 configuration. Start the
+local services and open the UI:
 
 ```powershell
-docker compose run --rm --no-deps backend python -c "import torch; assert not torch.cuda.is_available(); print('CPU runtime ready; threads:', torch.get_num_threads())"
+.\scripts\start_windows.ps1
 ```
 
-Download and verify the release adapter and base model. This is a one-time,
-large download; model files are stored in persistent Docker volumes:
+The UI is at <http://127.0.0.1:5173> and the API is at
+<http://127.0.0.1:8000>. To stop both services:
 
 ```powershell
-docker compose --profile download run --rm downloader
+.\scripts\stop_windows.ps1
 ```
 
-The downloader calls `project/model/download_model.py`; the release pipeline
-is checked against its pinned SHA-256 before it is saved. Then start the app:
+If PowerShell blocks the scripts due to execution policy, run them with
+`powershell -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1` (and
+substitute `start_windows.ps1` or `stop_windows.ps1` as needed). The start
+script logs to
+`%LOCALAPPDATA%\LocalFinanceDocumentAssistant\data\logs`. Imported documents,
+review state, and Q&A history are stored under
+`%LOCALAPPDATA%\LocalFinanceDocumentAssistant\data` and remain on that Windows
+user account between launches.
+
+For DOCX/TXT import, LibreOffice must be installed. If you skip it, image and
+PDF workflows can still be used, but DOCX/TXT conversion will not be available.
+
+## Saved Q&A and follow-up context
+
+Each document's questions and answers are saved locally and shown as a
+complete transcript in Ask QA, including page, timestamp, response time, and
+whether the adapter was used. Selecting pages again does not erase the Q&A
+transcript.
+
+Follow-up questions currently receive up to the four most recent saved
+question/answer pairs for that same document. This is recency-based context,
+not semantic search: ChromaDB is not selecting relevant past turns by
+similarity, and the app does not download or use a separate embedding model.
+The original current question is saved unchanged.
+
+## Verify the local CPU setup
+
+Confirm that the installed runtime is CPU-only:
 
 ```powershell
-docker compose up -d
-docker compose ps
-Invoke-RestMethod http://127.0.0.1:8000/api/health
+.\.venv\Scripts\python.exe -c "import torch; assert not torch.cuda.is_available(); print('CPU runtime ready; threads:', torch.get_num_threads())"
 ```
 
-Open the UI at <http://127.0.0.1:5173>. The API is at
-<http://127.0.0.1:8000>. Only the downloader profile joins an ordinary
-outbound-capable bridge. The frontend and backend use an `internal: true`
-network, and the backend sets Hugging Face/Transformers offline flags and
-disables telemetry. ChromaDB uses local persistence without an embedding
-download.
-
-The same Qwen model and 4-bit NF4/double-quantization/float16 configuration
-are used on CPU; the pipeline selects CPU when CUDA is unavailable. CPU
-inference may be very slow. Docker Desktop runs the Linux containers through
-WSL2, so neither Linux nor LibreOffice needs to be installed directly on
-Windows.
-
-`finance_data`, `model_artifacts` and `model_cache` are persistent Docker
-volumes. `docker compose down` stops containers but preserves these volumes.
-Uploaded files, history, reviews, exports and evaluation reports stay in the
-local `finance_data` volume.
-
-## Verify CPU inference and evaluate
-
-The first command verifies CPU-only operation. A one-document evaluation
-exercises real inference with the adapter off and on; it may take a long time
-on CPU:
+After the one-time model download, run one real document evaluation with the
+adapter off and on. It may take a long time on CPU:
 
 ```powershell
-docker compose exec backend python -c "import torch; assert not torch.cuda.is_available(); print('CPU:', torch.get_num_threads(), 'threads')"
-docker compose exec backend python -m project.evaluation.evaluate --limit 1
+.\.venv\Scripts\python.exe -m project.evaluation.evaluate --limit 1
 ```
 
-A full labelled-set run (also slow on CPU) is:
+Run the full labelled-set evaluation with:
 
-```bash
-docker compose exec backend python -m project.evaluation.evaluate
+```powershell
+.\.venv\Scripts\python.exe -m project.evaluation.evaluate
 ```
 
-Results contain measured scores only and are stored under the local data
-volume; the Metrics and labelled Compare screens read the latest report. The
-30-document ground truth is in
+The 30-document synthetic ground truth is in
 [`project/evaluation/synthetic_dataset/manifest.json`](project/evaluation/synthetic_dataset/manifest.json).
 Regenerate it deterministically with
-`python -m project.evaluation.generate_synthetic_dataset`.
-
-The evaluation harness reports process RAM sampled during inference and
-PyTorch allocated VRAM peaks. `null` means a measurement was unavailable, not
-zero; CPU runs report no CUDA VRAM. The harness does not itself prove network
-isolation; the Docker network configuration is the isolation mechanism.
+`.\.venv\Scripts\python.exe -m project.evaluation.generate_synthetic_dataset`.
+Evaluation reports measured scores only. The harness reports process RAM
+sampled during inference and PyTorch allocated VRAM peaks; `null` means a
+measurement was unavailable, not zero. CPU runs have no CUDA VRAM measurement.
 
 ## Human review
 
 Extracted fields and table cells remain unverified until individually
 confirmed or corrected. The original extraction and each correction are
 retained; verified exports are gated on human review. Review is available in
-the Pages screen and via the CLI:
+the Pages screen and through the required CLI:
 
-```bash
-docker compose exec backend python -m project.backend.review_cli --help
-docker compose exec backend python -m project.backend.review_cli DOCUMENT_ID --data-dir /data
+```powershell
+.\.venv\Scripts\python.exe -m project.backend.review_cli --help
+.\.venv\Scripts\python.exe -m project.backend.review_cli DOCUMENT_ID
 ```
 
-Get document IDs from `curl http://127.0.0.1:8000/api/history`. Never use an
-unreviewed extraction as authoritative bookkeeping data.
+Get document IDs from `Invoke-RestMethod http://127.0.0.1:8000/api/history`.
+Never use an unreviewed extraction as authoritative bookkeeping data.
 
 ## Development checks
 
-```bash
-.venv/bin/python -m unittest discover -s project/tests -v
-cd project/frontend && npm ci && npm run build
+From the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s project/tests -v
+Push-Location project/frontend
+npm ci
+npm run build
+Pop-Location
 ```
 
-Docker builds install LibreOffice and CPU PyTorch in the image. No runtime
-package installation is performed by the application.
+## Optional Docker deployment
+
+Docker Compose remains available as an alternative. It runs CPU-only and
+installs LibreOffice in the backend image; the application does not install
+system packages at runtime. Start it with:
+
+```powershell
+docker compose build
+docker compose --profile download run --rm downloader
+docker compose up -d
+```
+
+The Docker UI/API use the same local-only ports, and named volumes persist
+documents and model files. Docker network isolation is configured for the
+application containers; the downloader alone needs outbound access for the
+first model download.
 
 ## Privacy and limitations
 
 Local processing does not protect documents on an infected, compromised or
 shared device. Keep the host account and storage secure. The evaluation set is
 fabricated; its scores do not establish accuracy on private or real financial
-documents. No real-model inference has been verified in this Codespace; CPU
-speed and peak memory are not measured yet. Training, Gemini and cloud
-inference are not used; the training notebook was not read or modified.
+documents. No real-model inference or native Windows execution has been
+verified in this Codespace; CPU speed and peak memory are not measured yet.
+Training, Gemini and cloud inference are not used; the training notebook was
+not read or modified.
 
 See [the requirements checklist](project/docs/requirements-checklist.md) and
 [documented deviations](project/docs/deviations.md).

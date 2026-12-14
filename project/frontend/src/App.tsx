@@ -61,12 +61,6 @@ function App() {
   const [notice, setNotice] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<{
-    answer_id: string;
-    answer: string;
-    response_time_seconds: number;
-    page_number: number;
-  } | null>(null);
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
   const [comparisonQuestion, setComparisonQuestion] = useState("");
   const [comparisonType, setComparisonType] = useState("Span");
@@ -129,8 +123,7 @@ function App() {
   async function submitQuestion(text = question) {
     if (!record || !text.trim()) return;
     await runAction(async () => {
-      const result = await askQuestion(record.document_id, pageNumber, text.trim());
-      setAnswer(result);
+      await askQuestion(record.document_id, pageNumber, text.trim());
       setQuestion(text);
       await refreshRecord(record.document_id);
     });
@@ -280,13 +273,12 @@ function App() {
             onPageChange={setPageNumber}
             question={question}
             onQuestionChange={setQuestion}
-            answer={answer}
             onAsk={(text) => void submitQuestion(text)}
             onCompare={(text) => void runComparison(text, "Span")}
-            onFlag={async () => {
-              if (!record || !answer) return;
+            onFlag={async (answerId) => {
+              if (!record) return;
               await runAction(async () => {
-                await flagAnswer(record.document_id, answer.answer_id);
+                await flagAnswer(record.document_id, answerId);
                 await refreshRecord(record.document_id);
                 setNotice("Answer flagged for review.");
               });
@@ -684,7 +676,6 @@ function AskScreen({
   onPageChange,
   question,
   onQuestionChange,
-  answer,
   onAsk,
   onCompare,
   onFlag,
@@ -695,10 +686,9 @@ function AskScreen({
   onPageChange: (page: number) => void;
   question: string;
   onQuestionChange: (question: string) => void;
-  answer: { answer_id: string; answer: string; response_time_seconds: number; page_number: number } | null;
   onAsk: (question: string) => void;
   onCompare: (question: string) => void;
-  onFlag: () => void;
+  onFlag: (answerId: string) => void;
   onCopy: (text: string) => void;
 }) {
   if (!record) return <EmptyPrompt title="Select a document first" detail="Open a local document from Hub to ask a page-grounded question." />;
@@ -724,27 +714,35 @@ function AskScreen({
             <button className="primary-button" disabled={!question.trim()} onClick={() => onAsk(question)} type="button">Ask locally <span>→</span></button>
             <span className="muted small">No cloud requests</span>
           </div>
-          {answer && (
-            <article className="answer-card">
-              <div className="answer-meta"><span>ANSWER · PAGE {answer.page_number}</span><span>{(answer.response_time_seconds * 1000).toFixed(0)} ms</span></div>
-              <p>{answer.answer}</p>
-              <div className="answer-actions">
-                <button className="text-button" onClick={() => onCopy(answer.answer)} type="button">Copy</button>
-                <button className="text-button" onClick={onFlag} type="button">Flag for review</button>
-                <button className="text-button" onClick={() => onCompare(question)} type="button">Compare base</button>
-              </div>
-            </article>
-          )}
-          {record.qa_history.length > 0 && (
-            <div className="qa-history">
-              <div className="eyebrow">RECENT ANSWERS</div>
-              {record.qa_history.slice(-4).reverse().map((item) => (
-                <button className="history-answer" key={item.answer_id} onClick={() => onQuestionChange(item.question)} type="button">
-                  <span>{item.question}</span><small>P{item.page_number} · {item.flagged_for_review ? "flagged" : "saved"}</small>
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="qa-history">
+            <div className="eyebrow">SAVED CONVERSATION · NEWEST FIRST</div>
+            {record.qa_history.length === 0 ? (
+              <p className="muted small">Questions and answers for this document will appear here.</p>
+            ) : (
+              [...record.qa_history].reverse().map((item) => (
+                <article className="conversation-entry" key={item.answer_id}>
+                  <div className="answer-meta">
+                    <span>YOU · PAGE {item.page_number}</span>
+                    <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>
+                  </div>
+                  <p className="conversation-question">{item.question}</p>
+                  <div className="answer-meta">
+                    <span>ANSWER · {item.use_adapter ? "ADAPTER" : "BASE"}</span>
+                    <span>{(item.response_time_seconds * 1000).toFixed(0)} ms</span>
+                  </div>
+                  <p className="conversation-answer">{item.answer}</p>
+                  <div className="answer-actions">
+                    <button className="text-button" onClick={() => onQuestionChange(item.question)} type="button">Reuse question</button>
+                    <button className="text-button" onClick={() => onCopy(item.answer)} type="button">Copy answer</button>
+                    <button className="text-button" disabled={item.flagged_for_review} onClick={() => onFlag(item.answer_id)} type="button">
+                      {item.flagged_for_review ? "Flagged for review" : "Flag for review"}
+                    </button>
+                    <button className="text-button" onClick={() => onCompare(item.question)} type="button">Compare base</button>
+                  </div>
+                </article>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </section>
