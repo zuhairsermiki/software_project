@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Charlie
+1 Example Way, Sample City
+Invoice number: SYN-2026-0015
+Date: 2025-03-18
+Currency: EUR
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Binder clips | 1 | 82.18 | 82.18
+Printer toner | 2 | 87.87 | 175.74
+Copy paper | 3 | 74.69 | 224.07
+
+Subtotal: EUR 481.99
+Tax: 38.56
+TOTAL DUE: EUR 520.55
+Synthetic evaluation sample; no real supplier or transaction.

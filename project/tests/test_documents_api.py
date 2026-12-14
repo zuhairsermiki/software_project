@@ -400,6 +400,25 @@ class DocumentApiTests(unittest.TestCase):
         self.assertEqual("local", response.json()["processing"])
         self.assertEqual({"max_new_tokens": 160, "max_pixels": 1_310_720}, self.runtime.settings)
 
+    def test_latest_evaluation_api_persists_base_and_adapter_report(self):
+        initial = self.client.get("/api/evaluations/latest")
+        self.assertEqual({"available": False, "report": None}, initial.json())
+        report = {
+            "schema_version": 1,
+            "generated_at": "2026-01-01T00:00:00+00:00",
+            "dataset": {"name": "synthetic test"},
+            "model": {"id": "Qwen/Qwen3-VL-4B-Instruct"},
+            "offline_network_verification": "not performed",
+            "configurations": {"base": {}, "adapter": {}},
+            "documents": {"base": [], "adapter": []},
+        }
+        saved = self.client.post("/api/evaluations", json=report)
+        latest = self.client.get("/api/evaluations/latest")
+
+        self.assertEqual(200, saved.status_code)
+        self.assertTrue(latest.json()["available"])
+        self.assertEqual(report, latest.json()["report"])
+
 
 if __name__ == "__main__":
     unittest.main()

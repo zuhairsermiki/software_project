@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Delta
+1 Example Way, Sample City
+Invoice number: SYN-2025-0010
+Date: 2025-10-03
+Currency: CAD
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Document folders | 2 | 44.91 | 89.82
+Ink cartridge | 3 | 60.76 | 182.28
+Shipping labels | 1 | 63.05 | 63.05
+
+Subtotal: CAD 335.15
+Tax: not separately shown
+TOTAL DUE: CAD 335.15
+Synthetic evaluation sample; no real supplier or transaction.

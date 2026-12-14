@@ -51,6 +51,94 @@ export interface ReviewRecord {
   verified: boolean;
 }
 
+export interface MetricRatio {
+  correct: number;
+  total: number;
+  accuracy: number | null;
+}
+
+export interface EvaluationConfiguration {
+  field_exact_match: {
+    overall: MetricRatio;
+    per_field: Record<string, MetricRatio>;
+  };
+  monetary_amount_accuracy: MetricRatio;
+  date_accuracy: MetricRatio;
+  table_completeness: {
+    rows: MetricRatio;
+    columns: MetricRatio;
+    cells: MetricRatio;
+  };
+  qa: {
+    exact_match: MetricRatio;
+    anls_mean: number | null;
+    by_type: Record<string, { exact_match: MetricRatio; anls_mean: number | null }>;
+  };
+  latency: {
+    median_document_seconds: number | null;
+    median_question_seconds: number | null;
+  };
+  memory: {
+    peak_ram_mb: number | null;
+    peak_vram_mb: number | null;
+    ram_samples: number;
+    vram_samples: number;
+  };
+  failure_cases: Record<
+    string,
+    {
+      documents: number;
+      field_exact_match: MetricRatio;
+      qa_exact_match: MetricRatio;
+      validation_detection: MetricRatio;
+    }
+  >;
+}
+
+export interface EvaluationReport {
+  generated_at: string;
+  dataset: {
+    name: string;
+    synthetic: boolean;
+    documents_available: number;
+    documents_evaluated: number;
+    qa_questions_evaluated: number;
+    formats: string[];
+  };
+  model: {
+    id: string;
+    quantization: string;
+    adapter_release: string;
+  };
+  offline_network_verification: string;
+  configurations: Record<"base" | "adapter", EvaluationConfiguration>;
+  documents: Record<"base" | "adapter", EvaluationDocument[]>;
+}
+
+export interface EvaluationDocument {
+  document_id: string;
+  filename: string;
+  predictions: {
+    questions: Array<{
+      question: string;
+      expected: string;
+      predicted: string | null;
+      type: string;
+    }>;
+  };
+  question_scores: Array<{
+    type: string;
+    exact_match: boolean;
+    anls: number;
+  }>;
+  question_times: number[];
+}
+
+export interface LatestEvaluation {
+  available: boolean;
+  report: EvaluationReport | null;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -78,6 +166,10 @@ export function getRecord(id: string): Promise<HistoryRecord> {
 
 export function getConfig(): Promise<AppSettings> {
   return request("/config");
+}
+
+export function getLatestEvaluation(): Promise<LatestEvaluation> {
+  return request("/evaluations/latest");
 }
 
 export function saveConfig(

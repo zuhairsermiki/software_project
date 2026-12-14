@@ -6,7 +6,7 @@ import io
 import json
 from pathlib import Path
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,6 +21,7 @@ from project.backend.documents import (
     import_document,
 )
 from project.backend.config import SettingsStore
+from project.backend.evaluation_store import EvaluationStore
 from project.backend.history import HistoryStore
 from project.backend.model_runtime import ModelRuntime
 from project.backend.review import (
@@ -79,6 +80,16 @@ class ConfigPatch(BaseModel):
     max_new_tokens: int | None = Field(default=None, ge=16, le=256)
     max_pixels: int | None = Field(default=None, ge=1, le=MAX_CONFIGURABLE_PIXELS)
     max_pages: int | None = Field(default=None, ge=1, le=MAX_CONFIGURABLE_PAGES)
+
+
+class EvaluationReport(BaseModel):
+    schema_version: Literal[1]
+    generated_at: str
+    dataset: dict[str, Any]
+    model: dict[str, Any]
+    offline_network_verification: str
+    configurations: dict[str, dict[str, Any]]
+    documents: dict[str, list[dict[str, Any]]]
 
 
 def _parse_json_object(raw: str) -> dict[str, Any]:
@@ -154,6 +165,7 @@ def create_app(
     app.state.model_runtime = runtime
     app.state.history_store = store
     app.state.settings_store = settings_store
+    app.state.evaluation_store = EvaluationStore(store.data_dir)
 
     @app.get("/api/health")
     def health():
@@ -402,6 +414,19 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return settings
+
+    @app.get("/api/evaluations/latest")
+    def latest_evaluation():
+        report = app.state.evaluation_store.get_latest()
+        return {"available": report is not None, "report": report}
+
+    @app.post("/api/evaluations")
+    def save_evaluation(request: EvaluationReport):
+        try:
+            app.state.evaluation_store.save(request.model_dump())
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"saved": True, "generated_at": request.generated_at}
 
     @app.post("/api/documents/{document_id}/review")
     def review_values(document_id: str, request: ReviewRequest):

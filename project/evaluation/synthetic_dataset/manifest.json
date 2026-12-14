@@ -1,0 +1,2133 @@
+{
+  "dataset_name": "Local Finance Synthetic Invoice Set",
+  "dataset_version": 1,
+  "synthetic": true,
+  "description": "Thirty deterministic synthetic invoices. All suppliers, addresses, identifiers, dates and amounts are fabricated for evaluation.",
+  "supported_formats": [
+    "png",
+    "jpg",
+    "pdf",
+    "docx",
+    "txt"
+  ],
+  "documents": [
+    {
+      "document_id": "synthetic-001",
+      "fields": {
+        "vendor": "Synthetic Vendor Alpha",
+        "date": "2025-01-03",
+        "invoice_number": "SYN-2025-0001",
+        "currency": "USD",
+        "subtotal": "251.58",
+        "tax": "20.13",
+        "total": "271.71",
+        "line_items": [
+          {
+            "description": "Copy paper",
+            "quantity": "2",
+            "unit_price": "44.42",
+            "amount": "88.84"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "3",
+            "unit_price": "46.08",
+            "amount": "138.24"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "23.50",
+            "amount": "23.50"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Copy paper",
+            "2",
+            "44.42",
+            "88.84"
+          ],
+          [
+            "Document folders",
+            "3",
+            "46.08",
+            "138.24"
+          ],
+          [
+            "Ink cartridge",
+            "1",
+            "23.50",
+            "23.50"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2025-0001"
+        }
+      ],
+      "failure_cases": [
+        "subtotal_does_not_match_line_items"
+      ],
+      "filename": "synthetic-001.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-002",
+      "fields": {
+        "vendor": "Synthetic Vendor Bravo",
+        "date": null,
+        "invoice_number": "SYN-2025-0002",
+        "currency": "CAD",
+        "subtotal": "207.20",
+        "tax": "16.58",
+        "total": "223.78",
+        "line_items": [
+          {
+            "description": "Document folders",
+            "quantity": "3",
+            "unit_price": "6.53",
+            "amount": "19.59"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "33.61",
+            "amount": "33.61"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "77.00",
+            "amount": "154.00"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Document folders",
+            "3",
+            "6.53",
+            "19.59"
+          ],
+          [
+            "Ink cartridge",
+            "1",
+            "33.61",
+            "33.61"
+          ],
+          [
+            "Shipping labels",
+            "2",
+            "77.00",
+            "154.00"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Bravo | unreadable"
+        }
+      ],
+      "failure_cases": [
+        "date_unreadable"
+      ],
+      "filename": "synthetic-002.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-003",
+      "fields": {
+        "vendor": "Synthetic Vendor Charlie",
+        "date": "2025-03-09",
+        "invoice_number": "SYN-2025-0003",
+        "currency": "EUR",
+        "subtotal": "377.66",
+        "tax": "30.21",
+        "total": "407.87",
+        "line_items": [
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "75.25",
+            "amount": "75.25"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "44.66",
+            "amount": "89.32"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "71.03",
+            "amount": "213.09"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Ink cartridge",
+            "1",
+            "75.25",
+            "75.25"
+          ],
+          [
+            "Shipping labels",
+            "2",
+            "44.66",
+            "89.32"
+          ],
+          [
+            "Desk notebooks",
+            "3",
+            "71.03",
+            "213.09"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-003.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-004",
+      "fields": {
+        "vendor": "Synthetic Vendor Delta",
+        "date": "2025-04-12",
+        "invoice_number": "SYN-2025-0004",
+        "currency": "GBP",
+        "subtotal": "270.76",
+        "tax": "21.66",
+        "total": "292.42",
+        "line_items": [
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "16.84",
+            "amount": "33.68"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "69.40",
+            "amount": "208.20"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "28.88",
+            "amount": "28.88"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Shipping labels",
+            "2",
+            "16.84",
+            "33.68"
+          ],
+          [
+            "Desk notebooks",
+            "3",
+            "69.40",
+            "208.20"
+          ],
+          [
+            "Archive boxes",
+            "1",
+            "28.88",
+            "28.88"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 292.42"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-004.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-005",
+      "fields": {
+        "vendor": "Synthetic Vendor Echo",
+        "date": "2025-05-15",
+        "invoice_number": "SYN-2025-0005",
+        "currency": "USD",
+        "subtotal": "140.73",
+        "tax": "11.26",
+        "total": "151.99",
+        "line_items": [
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "21.97",
+            "amount": "65.91"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "54.54",
+            "amount": "54.54"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "2",
+            "unit_price": "10.14",
+            "amount": "20.28"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Desk notebooks",
+            "3",
+            "21.97",
+            "65.91"
+          ],
+          [
+            "Archive boxes",
+            "1",
+            "54.54",
+            "54.54"
+          ],
+          [
+            "Binder clips",
+            "2",
+            "10.14",
+            "20.28"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2025-0005"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-005.txt",
+      "format": "TXT"
+    },
+    {
+      "document_id": "synthetic-006",
+      "fields": {
+        "vendor": "Synthetic Vendor Foxtrot",
+        "date": "2025-06-18",
+        "invoice_number": "SYN-2025-0006",
+        "currency": "CAD",
+        "subtotal": "366.72",
+        "tax": "29.34",
+        "total": "396.06",
+        "line_items": [
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "71.45",
+            "amount": "71.45"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "2",
+            "unit_price": "63.44",
+            "amount": "126.88"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "3",
+            "unit_price": "56.13",
+            "amount": "168.39"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Archive boxes",
+            "1",
+            "71.45",
+            "71.45"
+          ],
+          [
+            "Binder clips",
+            "2",
+            "63.44",
+            "126.88"
+          ],
+          [
+            "Printer toner",
+            "3",
+            "56.13",
+            "168.39"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Foxtrot | 2025-06-18"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-006.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-007",
+      "fields": {
+        "vendor": "Synthetic Vendor Alpha",
+        "date": "2025-07-21",
+        "invoice_number": "SYN-2025-0007",
+        "currency": "EUR",
+        "subtotal": "331.27",
+        "tax": "26.50",
+        "total": "357.77",
+        "line_items": [
+          {
+            "description": "Binder clips",
+            "quantity": "2",
+            "unit_price": "32.91",
+            "amount": "65.82"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "3",
+            "unit_price": "75.35",
+            "amount": "226.05"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "1",
+            "unit_price": "39.40",
+            "amount": "39.40"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Binder clips",
+            "2",
+            "32.91",
+            "65.82"
+          ],
+          [
+            "Printer toner",
+            "3",
+            "75.35",
+            "226.05"
+          ],
+          [
+            "Copy paper",
+            "1",
+            "39.40",
+            "39.40"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-007.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-008",
+      "fields": {
+        "vendor": "Synthetic Vendor Bravo",
+        "date": "2025-08-24",
+        "invoice_number": "SYN-2025-0008",
+        "currency": "GBP",
+        "subtotal": "354.16",
+        "tax": "28.33",
+        "total": "382.49",
+        "line_items": [
+          {
+            "description": "Printer toner",
+            "quantity": "3",
+            "unit_price": "76.00",
+            "amount": "228.00"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "1",
+            "unit_price": "8.34",
+            "amount": "8.34"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "2",
+            "unit_price": "58.91",
+            "amount": "117.82"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Printer toner",
+            "3",
+            "76.00",
+            "228.00"
+          ],
+          [
+            "Copy paper",
+            "1",
+            "8.34",
+            "8.34"
+          ],
+          [
+            "Document folders",
+            "2",
+            "58.91",
+            "117.82"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 382.49"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-008.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-009",
+      "fields": {
+        "vendor": "Synthetic Vendor Charlie",
+        "date": "2025-09-27",
+        "invoice_number": "SYN-2025-0009",
+        "currency": "USD",
+        "subtotal": "252.34",
+        "tax": "20.19",
+        "total": "272.53",
+        "line_items": [
+          {
+            "description": "Copy paper",
+            "quantity": "1",
+            "unit_price": "48.51",
+            "amount": "48.51"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "2",
+            "unit_price": "20.72",
+            "amount": "41.44"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "3",
+            "unit_price": "54.13",
+            "amount": "162.39"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Copy paper",
+            "1",
+            "48.51",
+            "48.51"
+          ],
+          [
+            "Document folders",
+            "2",
+            "20.72",
+            "41.44"
+          ],
+          [
+            "Ink cartridge",
+            "3",
+            "54.13",
+            "162.39"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2025-0009"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-009.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-010",
+      "fields": {
+        "vendor": "Synthetic Vendor Delta",
+        "date": "2025-10-03",
+        "invoice_number": "SYN-2025-0010",
+        "currency": "CAD",
+        "subtotal": "335.15",
+        "tax": null,
+        "total": "335.15",
+        "line_items": [
+          {
+            "description": "Document folders",
+            "quantity": "2",
+            "unit_price": "44.91",
+            "amount": "89.82"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "3",
+            "unit_price": "60.76",
+            "amount": "182.28"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "1",
+            "unit_price": "63.05",
+            "amount": "63.05"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Document folders",
+            "2",
+            "44.91",
+            "89.82"
+          ],
+          [
+            "Ink cartridge",
+            "3",
+            "60.76",
+            "182.28"
+          ],
+          [
+            "Shipping labels",
+            "1",
+            "63.05",
+            "63.05"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Delta | 2025-10-03"
+        }
+      ],
+      "failure_cases": [
+        "tax_not_shown"
+      ],
+      "filename": "synthetic-010.txt",
+      "format": "TXT"
+    },
+    {
+      "document_id": "synthetic-011",
+      "fields": {
+        "vendor": "Synthetic Vendor Echo",
+        "date": "2025-11-06",
+        "invoice_number": "SYN-2025-0011",
+        "currency": "EUR",
+        "subtotal": "485.10",
+        "tax": "38.81",
+        "total": "523.91",
+        "line_items": [
+          {
+            "description": "Ink cartridge",
+            "quantity": "3",
+            "unit_price": "86.78",
+            "amount": "260.34"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "1",
+            "unit_price": "71.28",
+            "amount": "71.28"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "2",
+            "unit_price": "76.24",
+            "amount": "152.48"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Ink cartridge",
+            "3",
+            "86.78",
+            "260.34"
+          ],
+          [
+            "Shipping labels",
+            "1",
+            "71.28",
+            "71.28"
+          ],
+          [
+            "Desk notebooks",
+            "2",
+            "76.24",
+            "152.48"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [
+        "subtotal_does_not_match_line_items"
+      ],
+      "filename": "synthetic-011.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-012",
+      "fields": {
+        "vendor": "Synthetic Vendor Foxtrot",
+        "date": null,
+        "invoice_number": "SYN-2025-0012",
+        "currency": "GBP",
+        "subtotal": "270.37",
+        "tax": "21.63",
+        "total": "292.00",
+        "line_items": [
+          {
+            "description": "Shipping labels",
+            "quantity": "1",
+            "unit_price": "10.35",
+            "amount": "10.35"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "2",
+            "unit_price": "6.17",
+            "amount": "12.34"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "3",
+            "unit_price": "82.56",
+            "amount": "247.68"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Shipping labels",
+            "1",
+            "10.35",
+            "10.35"
+          ],
+          [
+            "Desk notebooks",
+            "2",
+            "6.17",
+            "12.34"
+          ],
+          [
+            "Archive boxes",
+            "3",
+            "82.56",
+            "247.68"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 292.00"
+        }
+      ],
+      "failure_cases": [
+        "date_unreadable"
+      ],
+      "filename": "synthetic-012.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-013",
+      "fields": {
+        "vendor": "Synthetic Vendor Alpha",
+        "date": "2025-01-12",
+        "invoice_number": "SYN-2026-0013",
+        "currency": "USD",
+        "subtotal": "352.46",
+        "tax": "28.20",
+        "total": "380.66",
+        "line_items": [
+          {
+            "description": "Desk notebooks",
+            "quantity": "2",
+            "unit_price": "58.36",
+            "amount": "116.72"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "3",
+            "unit_price": "59.85",
+            "amount": "179.55"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "1",
+            "unit_price": "56.19",
+            "amount": "56.19"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Desk notebooks",
+            "2",
+            "58.36",
+            "116.72"
+          ],
+          [
+            "Archive boxes",
+            "3",
+            "59.85",
+            "179.55"
+          ],
+          [
+            "Binder clips",
+            "1",
+            "56.19",
+            "56.19"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2026-0013"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-013.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-014",
+      "fields": {
+        "vendor": "Synthetic Vendor Bravo",
+        "date": "2025-02-15",
+        "invoice_number": "SYN-2026-0014",
+        "currency": "CAD",
+        "subtotal": "268.96",
+        "tax": "21.52",
+        "total": "290.48",
+        "line_items": [
+          {
+            "description": "Archive boxes",
+            "quantity": "3",
+            "unit_price": "43.05",
+            "amount": "129.15"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "1",
+            "unit_price": "73.09",
+            "amount": "73.09"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "2",
+            "unit_price": "33.36",
+            "amount": "66.72"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Archive boxes",
+            "3",
+            "43.05",
+            "129.15"
+          ],
+          [
+            "Binder clips",
+            "1",
+            "73.09",
+            "73.09"
+          ],
+          [
+            "Printer toner",
+            "2",
+            "33.36",
+            "66.72"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Bravo | 2025-02-15"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-014.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-015",
+      "fields": {
+        "vendor": "Synthetic Vendor Charlie",
+        "date": "2025-03-18",
+        "invoice_number": "SYN-2026-0015",
+        "currency": "EUR",
+        "subtotal": "481.99",
+        "tax": "38.56",
+        "total": "520.55",
+        "line_items": [
+          {
+            "description": "Binder clips",
+            "quantity": "1",
+            "unit_price": "82.18",
+            "amount": "82.18"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "2",
+            "unit_price": "87.87",
+            "amount": "175.74"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "3",
+            "unit_price": "74.69",
+            "amount": "224.07"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Binder clips",
+            "1",
+            "82.18",
+            "82.18"
+          ],
+          [
+            "Printer toner",
+            "2",
+            "87.87",
+            "175.74"
+          ],
+          [
+            "Copy paper",
+            "3",
+            "74.69",
+            "224.07"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-015.txt",
+      "format": "TXT"
+    },
+    {
+      "document_id": "synthetic-016",
+      "fields": {
+        "vendor": "Synthetic Vendor Delta",
+        "date": "2025-04-21",
+        "invoice_number": "SYN-2026-0016",
+        "currency": "GBP",
+        "subtotal": "433.75",
+        "tax": "34.70",
+        "total": "468.45",
+        "line_items": [
+          {
+            "description": "Printer toner",
+            "quantity": "2",
+            "unit_price": "52.52",
+            "amount": "105.04"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "3",
+            "unit_price": "83.24",
+            "amount": "249.72"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "1",
+            "unit_price": "78.99",
+            "amount": "78.99"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Printer toner",
+            "2",
+            "52.52",
+            "105.04"
+          ],
+          [
+            "Copy paper",
+            "3",
+            "83.24",
+            "249.72"
+          ],
+          [
+            "Document folders",
+            "1",
+            "78.99",
+            "78.99"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 468.45"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-016.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-017",
+      "fields": {
+        "vendor": "Synthetic Vendor Echo",
+        "date": "2025-05-24",
+        "invoice_number": "SYN-2026-0017",
+        "currency": "USD",
+        "subtotal": "51.79",
+        "tax": "4.14",
+        "total": "55.93",
+        "line_items": [
+          {
+            "description": "Copy paper",
+            "quantity": "3",
+            "unit_price": "5.78",
+            "amount": "17.34"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "1",
+            "unit_price": "27.17",
+            "amount": "27.17"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "2",
+            "unit_price": "3.64",
+            "amount": "7.28"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Copy paper",
+            "3",
+            "5.78",
+            "17.34"
+          ],
+          [
+            "Document folders",
+            "1",
+            "27.17",
+            "27.17"
+          ],
+          [
+            "Ink cartridge",
+            "2",
+            "3.64",
+            "7.28"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2026-0017"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-017.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-018",
+      "fields": {
+        "vendor": "Synthetic Vendor Foxtrot",
+        "date": "2025-06-27",
+        "invoice_number": "SYN-2026-0018",
+        "currency": "CAD",
+        "subtotal": "274.40",
+        "tax": "21.95",
+        "total": "296.35",
+        "line_items": [
+          {
+            "description": "Document folders",
+            "quantity": "1",
+            "unit_price": "51.76",
+            "amount": "51.76"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "2",
+            "unit_price": "89.30",
+            "amount": "178.60"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "3",
+            "unit_price": "14.68",
+            "amount": "44.04"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Document folders",
+            "1",
+            "51.76",
+            "51.76"
+          ],
+          [
+            "Ink cartridge",
+            "2",
+            "89.30",
+            "178.60"
+          ],
+          [
+            "Shipping labels",
+            "3",
+            "14.68",
+            "44.04"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Foxtrot | 2025-06-27"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-018.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-019",
+      "fields": {
+        "vendor": "Synthetic Vendor Alpha",
+        "date": "2025-07-03",
+        "invoice_number": "SYN-2026-0019",
+        "currency": "EUR",
+        "subtotal": "189.58",
+        "tax": "15.17",
+        "total": "204.75",
+        "line_items": [
+          {
+            "description": "Ink cartridge",
+            "quantity": "2",
+            "unit_price": "60.52",
+            "amount": "121.04"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "3",
+            "unit_price": "13.05",
+            "amount": "39.15"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "1",
+            "unit_price": "29.39",
+            "amount": "29.39"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Ink cartridge",
+            "2",
+            "60.52",
+            "121.04"
+          ],
+          [
+            "Shipping labels",
+            "3",
+            "13.05",
+            "39.15"
+          ],
+          [
+            "Desk notebooks",
+            "1",
+            "29.39",
+            "29.39"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-019.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-020",
+      "fields": {
+        "vendor": "Synthetic Vendor Bravo",
+        "date": "2025-08-06",
+        "invoice_number": "SYN-2026-0020",
+        "currency": "GBP",
+        "subtotal": "201.26",
+        "tax": null,
+        "total": "201.26",
+        "line_items": [
+          {
+            "description": "Shipping labels",
+            "quantity": "3",
+            "unit_price": "21.76",
+            "amount": "65.28"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "1",
+            "unit_price": "19.04",
+            "amount": "19.04"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "2",
+            "unit_price": "58.47",
+            "amount": "116.94"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Shipping labels",
+            "3",
+            "21.76",
+            "65.28"
+          ],
+          [
+            "Desk notebooks",
+            "1",
+            "19.04",
+            "19.04"
+          ],
+          [
+            "Archive boxes",
+            "2",
+            "58.47",
+            "116.94"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 201.26"
+        }
+      ],
+      "failure_cases": [
+        "tax_not_shown"
+      ],
+      "filename": "synthetic-020.txt",
+      "format": "TXT"
+    },
+    {
+      "document_id": "synthetic-021",
+      "fields": {
+        "vendor": "Synthetic Vendor Charlie",
+        "date": "2025-09-09",
+        "invoice_number": "SYN-2026-0021",
+        "currency": "USD",
+        "subtotal": "404.63",
+        "tax": "32.37",
+        "total": "437.00",
+        "line_items": [
+          {
+            "description": "Desk notebooks",
+            "quantity": "1",
+            "unit_price": "75.11",
+            "amount": "75.11"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "2",
+            "unit_price": "82.57",
+            "amount": "165.14"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "3",
+            "unit_price": "54.46",
+            "amount": "163.38"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Desk notebooks",
+            "1",
+            "75.11",
+            "75.11"
+          ],
+          [
+            "Archive boxes",
+            "2",
+            "82.57",
+            "165.14"
+          ],
+          [
+            "Binder clips",
+            "3",
+            "54.46",
+            "163.38"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2026-0021"
+        }
+      ],
+      "failure_cases": [
+        "subtotal_does_not_match_line_items"
+      ],
+      "filename": "synthetic-021.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-022",
+      "fields": {
+        "vendor": "Synthetic Vendor Delta",
+        "date": null,
+        "invoice_number": "SYN-2026-0022",
+        "currency": "CAD",
+        "subtotal": "198.96",
+        "tax": "15.92",
+        "total": "214.88",
+        "line_items": [
+          {
+            "description": "Archive boxes",
+            "quantity": "2",
+            "unit_price": "78.54",
+            "amount": "157.08"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "3",
+            "unit_price": "7.83",
+            "amount": "23.49"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "1",
+            "unit_price": "18.39",
+            "amount": "18.39"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Archive boxes",
+            "2",
+            "78.54",
+            "157.08"
+          ],
+          [
+            "Binder clips",
+            "3",
+            "7.83",
+            "23.49"
+          ],
+          [
+            "Printer toner",
+            "1",
+            "18.39",
+            "18.39"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Delta | unreadable"
+        }
+      ],
+      "failure_cases": [
+        "date_unreadable"
+      ],
+      "filename": "synthetic-022.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-023",
+      "fields": {
+        "vendor": "Synthetic Vendor Echo",
+        "date": "2025-11-15",
+        "invoice_number": "SYN-2026-0023",
+        "currency": "EUR",
+        "subtotal": "200.54",
+        "tax": "16.04",
+        "total": "216.58",
+        "line_items": [
+          {
+            "description": "Binder clips",
+            "quantity": "3",
+            "unit_price": "19.51",
+            "amount": "58.53"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "1",
+            "unit_price": "86.13",
+            "amount": "86.13"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "2",
+            "unit_price": "27.94",
+            "amount": "55.88"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Binder clips",
+            "3",
+            "19.51",
+            "58.53"
+          ],
+          [
+            "Printer toner",
+            "1",
+            "86.13",
+            "86.13"
+          ],
+          [
+            "Copy paper",
+            "2",
+            "27.94",
+            "55.88"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-023.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-024",
+      "fields": {
+        "vendor": "Synthetic Vendor Foxtrot",
+        "date": "2025-12-18",
+        "invoice_number": "SYN-2026-0024",
+        "currency": "GBP",
+        "subtotal": "435.42",
+        "tax": "34.83",
+        "total": "470.25",
+        "line_items": [
+          {
+            "description": "Printer toner",
+            "quantity": "1",
+            "unit_price": "72.75",
+            "amount": "72.75"
+          },
+          {
+            "description": "Copy paper",
+            "quantity": "2",
+            "unit_price": "63.45",
+            "amount": "126.90"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "3",
+            "unit_price": "78.59",
+            "amount": "235.77"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Printer toner",
+            "1",
+            "72.75",
+            "72.75"
+          ],
+          [
+            "Copy paper",
+            "2",
+            "63.45",
+            "126.90"
+          ],
+          [
+            "Document folders",
+            "3",
+            "78.59",
+            "235.77"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 470.25"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-024.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-025",
+      "fields": {
+        "vendor": "Synthetic Vendor Alpha",
+        "date": "2025-01-21",
+        "invoice_number": "SYN-2027-0025",
+        "currency": "USD",
+        "subtotal": "430.23",
+        "tax": "34.42",
+        "total": "464.65",
+        "line_items": [
+          {
+            "description": "Copy paper",
+            "quantity": "2",
+            "unit_price": "82.67",
+            "amount": "165.34"
+          },
+          {
+            "description": "Document folders",
+            "quantity": "3",
+            "unit_price": "84.16",
+            "amount": "252.48"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "12.41",
+            "amount": "12.41"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Copy paper",
+            "2",
+            "82.67",
+            "165.34"
+          ],
+          [
+            "Document folders",
+            "3",
+            "84.16",
+            "252.48"
+          ],
+          [
+            "Ink cartridge",
+            "1",
+            "12.41",
+            "12.41"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2027-0025"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-025.txt",
+      "format": "TXT"
+    },
+    {
+      "document_id": "synthetic-026",
+      "fields": {
+        "vendor": "Synthetic Vendor Bravo",
+        "date": "2025-02-24",
+        "invoice_number": "SYN-2027-0026",
+        "currency": "CAD",
+        "subtotal": "286.68",
+        "tax": "22.93",
+        "total": "309.61",
+        "line_items": [
+          {
+            "description": "Document folders",
+            "quantity": "3",
+            "unit_price": "57.14",
+            "amount": "171.42"
+          },
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "36.80",
+            "amount": "36.80"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "39.23",
+            "amount": "78.46"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Document folders",
+            "3",
+            "57.14",
+            "171.42"
+          ],
+          [
+            "Ink cartridge",
+            "1",
+            "36.80",
+            "36.80"
+          ],
+          [
+            "Shipping labels",
+            "2",
+            "39.23",
+            "78.46"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Bravo | 2025-02-24"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-026.png",
+      "format": "PNG"
+    },
+    {
+      "document_id": "synthetic-027",
+      "fields": {
+        "vendor": "Synthetic Vendor Charlie",
+        "date": "2025-03-27",
+        "invoice_number": "SYN-2027-0027",
+        "currency": "EUR",
+        "subtotal": "197.81",
+        "tax": "15.82",
+        "total": "213.63",
+        "line_items": [
+          {
+            "description": "Ink cartridge",
+            "quantity": "1",
+            "unit_price": "4.96",
+            "amount": "4.96"
+          },
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "40.58",
+            "amount": "81.16"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "37.23",
+            "amount": "111.69"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Ink cartridge",
+            "1",
+            "4.96",
+            "4.96"
+          ],
+          [
+            "Shipping labels",
+            "2",
+            "40.58",
+            "81.16"
+          ],
+          [
+            "Desk notebooks",
+            "3",
+            "37.23",
+            "111.69"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "count",
+          "question": "How many line items are listed?",
+          "answer": "3"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-027.jpg",
+      "format": "JPG"
+    },
+    {
+      "document_id": "synthetic-028",
+      "fields": {
+        "vendor": "Synthetic Vendor Delta",
+        "date": "2025-04-03",
+        "invoice_number": "SYN-2027-0028",
+        "currency": "GBP",
+        "subtotal": "366.05",
+        "tax": "29.28",
+        "total": "395.33",
+        "line_items": [
+          {
+            "description": "Shipping labels",
+            "quantity": "2",
+            "unit_price": "79.30",
+            "amount": "158.60"
+          },
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "60.55",
+            "amount": "181.65"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "25.80",
+            "amount": "25.80"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Shipping labels",
+            "2",
+            "79.30",
+            "158.60"
+          ],
+          [
+            "Desk notebooks",
+            "3",
+            "60.55",
+            "181.65"
+          ],
+          [
+            "Archive boxes",
+            "1",
+            "25.80",
+            "25.80"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "arithmetic",
+          "question": "What is the total amount due?",
+          "answer": "GBP 395.33"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-028.pdf",
+      "format": "PDF"
+    },
+    {
+      "document_id": "synthetic-029",
+      "fields": {
+        "vendor": "Synthetic Vendor Echo",
+        "date": "2025-05-06",
+        "invoice_number": "SYN-2027-0029",
+        "currency": "USD",
+        "subtotal": "102.54",
+        "tax": "8.20",
+        "total": "110.74",
+        "line_items": [
+          {
+            "description": "Desk notebooks",
+            "quantity": "3",
+            "unit_price": "8.54",
+            "amount": "25.62"
+          },
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "38.64",
+            "amount": "38.64"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "2",
+            "unit_price": "19.14",
+            "amount": "38.28"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Desk notebooks",
+            "3",
+            "8.54",
+            "25.62"
+          ],
+          [
+            "Archive boxes",
+            "1",
+            "38.64",
+            "38.64"
+          ],
+          [
+            "Binder clips",
+            "2",
+            "19.14",
+            "38.28"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "span",
+          "question": "What is the invoice number?",
+          "answer": "SYN-2027-0029"
+        }
+      ],
+      "failure_cases": [],
+      "filename": "synthetic-029.docx",
+      "format": "DOCX"
+    },
+    {
+      "document_id": "synthetic-030",
+      "fields": {
+        "vendor": "Synthetic Vendor Foxtrot",
+        "date": "2025-06-09",
+        "invoice_number": "SYN-2027-0030",
+        "currency": "CAD",
+        "subtotal": "313.61",
+        "tax": null,
+        "total": "313.61",
+        "line_items": [
+          {
+            "description": "Archive boxes",
+            "quantity": "1",
+            "unit_price": "15.15",
+            "amount": "15.15"
+          },
+          {
+            "description": "Binder clips",
+            "quantity": "2",
+            "unit_price": "12.22",
+            "amount": "24.44"
+          },
+          {
+            "description": "Printer toner",
+            "quantity": "3",
+            "unit_price": "91.34",
+            "amount": "274.02"
+          }
+        ]
+      },
+      "table": {
+        "headers": [
+          "Description",
+          "Quantity",
+          "Unit Price",
+          "Amount"
+        ],
+        "rows": [
+          [
+            "Archive boxes",
+            "1",
+            "15.15",
+            "15.15"
+          ],
+          [
+            "Binder clips",
+            "2",
+            "12.22",
+            "24.44"
+          ],
+          [
+            "Printer toner",
+            "3",
+            "91.34",
+            "274.02"
+          ]
+        ]
+      },
+      "questions": [
+        {
+          "type": "multi-span",
+          "question": "Which vendor and invoice date are shown?",
+          "answer": "Synthetic Vendor Foxtrot | 2025-06-09"
+        }
+      ],
+      "failure_cases": [
+        "tax_not_shown"
+      ],
+      "filename": "synthetic-030.txt",
+      "format": "TXT"
+    }
+  ]
+}

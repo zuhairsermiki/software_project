@@ -8,6 +8,7 @@ import {
   flagAnswer,
   getConfig,
   getHistory,
+  getLatestEvaluation,
   getRecord,
   previewUrl,
   reviewValues,
@@ -16,6 +17,8 @@ import {
   uploadDocument,
   type AppSettings,
   type DocumentSummary,
+  type EvaluationConfiguration,
+  type EvaluationReport,
   type HistoryRecord,
   type ReviewRecord,
 } from "./api";
@@ -774,6 +777,46 @@ function CompareScreen({
   onCompare: () => void;
 }) {
   const visible = filter === "All" ? comparisons : comparisons.filter((item) => item.type === filter);
+  const [evaluation, setEvaluation] = useState<EvaluationReport | null>(null);
+  const [evaluationError, setEvaluationError] = useState("");
+  useEffect(() => {
+    void getLatestEvaluation()
+      .then((result) => setEvaluation(result.available ? result.report : null))
+      .catch((caught: unknown) => setEvaluationError(errorText(caught)));
+  }, []);
+  const scoredComparisons = evaluation
+    ? evaluation.documents.base.flatMap((baseDocument) => {
+        const adapterDocument = evaluation.documents.adapter.find(
+          (item) => item.document_id === baseDocument.document_id,
+        );
+        const baseAnswer = baseDocument.predictions.questions[0];
+        const adapterAnswer = adapterDocument?.predictions.questions[0];
+        const baseScore = baseDocument.question_scores[0];
+        const adapterScore = adapterDocument?.question_scores[0];
+        if (!adapterDocument || !baseAnswer || !adapterAnswer || !baseScore || !adapterScore) {
+          return [];
+        }
+        return [{
+          documentId: baseDocument.document_id,
+          filename: baseDocument.filename,
+          question: baseAnswer.question,
+          type: baseAnswer.type,
+          expected: baseAnswer.expected,
+          base: {
+            answer: baseAnswer.predicted,
+            exact: baseScore.exact_match,
+            anls: baseScore.anls,
+            seconds: baseDocument.question_times[0] ?? null,
+          },
+          adapter: {
+            answer: adapterAnswer.predicted,
+            exact: adapterScore.exact_match,
+            anls: adapterScore.anls,
+            seconds: adapterDocument.question_times[0] ?? null,
+          },
+        }];
+      }).filter((item) => filter === "All" || item.type.toLowerCase() === filter.toLowerCase())
+    : [];
   return (
     <section className="screen-content">
       <div className="content-title-row"><div><div className="eyebrow">A/B MODEL INSPECTOR</div><h2>Base model vs adapter</h2><p>Same page and question, sequential local inference.</p></div><span className="local-badge"><span className="local-dot" /> Local only</span></div>
@@ -811,6 +854,29 @@ function CompareScreen({
           </div>
         ))
       )}
+      <div className="section-heading compact">
+        <div><div className="eyebrow">LABELLED EVALUATION</div><h2>Measured answers against ground truth</h2></div>
+        <span className="muted small">Only available after an evaluation run</span>
+      </div>
+      {evaluationError ? (
+        <div className="inline-warning" role="alert">{evaluationError}</div>
+      ) : scoredComparisons.length === 0 ? (
+        <div className="empty-state wide"><h3>No labelled comparison results yet</h3><p>Run the synthetic evaluation harness to compare answer correctness and latency for both adapter states.</p></div>
+      ) : (
+        scoredComparisons.map((item) => (
+          <div className="comparison-result card" key={item.documentId}>
+            <div className="comparison-question">
+              <span className="type-tag">{item.type}</span>
+              <strong>{item.question}</strong>
+              <small>{item.filename} · expected: {item.expected || "unreadable / missing"}</small>
+            </div>
+            <div className="comparison-columns">
+              <ScoredAnswerVariant label="Base Qwen3-VL-4B" result={item.base} />
+              <ScoredAnswerVariant label="Qwen3-VL-4B + adapter" result={item.adapter} />
+            </div>
+          </div>
+        ))
+      )}
     </section>
   );
 }
@@ -830,18 +896,149 @@ function AnswerVariant({
   );
 }
 
+function ScoredAnswerVariant({
+  label,
+  result,
+}: {
+  label: string;
+  result: { answer: string | null; exact: boolean; anls: number; seconds: number | null };
+}) {
+  return (
+    <div className="answer-variant">
+      <div className="variant-head">
+        <strong>{label}</strong>
+        <span>{result.seconds === null ? "Not measured" : `${(result.seconds * 1000).toFixed(0)} ms`}</span>
+      </div>
+      <p>{result.answer ?? "No answer returned"}</p>
+      <div className="scored-answer-meta">
+        <span>{result.exact ? "Exact match" : "Mismatch"}</span>
+        <span>ANLS {(result.anls * 100).toFixed(1)}%</span>
+      </div>
+    </div>
+  );
+}
+
 function MetricsScreen() {
+  const [report, setReport] = useState<EvaluationReport | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    void getLatestEvaluation()
+      .then((result) => setReport(result.available ? result.report : null))
+      .catch((caught: unknown) => setError(errorText(caught)));
+  }, []);
+
+  if (error) {
+    return <EmptyPrompt title="Evaluation results unavailable" detail={error} />;
+  }
+  if (!report) {
+    return (
+      <section className="screen-content">
+        <div className="content-title-row"><div><div className="eyebrow">EVALUATION & BENCHMARKS</div><h2>Measured results</h2><p>Only evaluation-harness measurements appear here.</p></div><span className="status-tag">No run recorded</span></div>
+        <div className="metrics-empty card">
+          <div className="metrics-mark">—</div>
+          <h3>No measured evaluation results yet</h3>
+          <p>Illustrative figures from the SRS wireframes are intentionally not shown as project results. Run the evaluation harness to populate exact match, ANLS, latency, memory and failure-case metrics.</p>
+          <div className="not-verified">NOT VERIFIED · No real model evaluation has been run in this Codespace.</div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="screen-content">
-      <div className="content-title-row"><div><div className="eyebrow">EVALUATION & BENCHMARKS</div><h2>Measured results</h2><p>Only evaluation-harness measurements appear here.</p></div><span className="status-tag">No run recorded</span></div>
-      <div className="metrics-empty card">
-        <div className="metrics-mark">—</div>
-        <h3>No measured evaluation results yet</h3>
-        <p>Illustrative figures from the SRS wireframes are intentionally not shown as project results. Run the evaluation harness to populate exact match, ANLS, latency, memory and failure-case metrics.</p>
-        <div className="not-verified">NOT VERIFIED · No real model evaluation has been run in this Codespace.</div>
+      <div className="content-title-row">
+        <div>
+          <div className="eyebrow">MEASURED EVALUATION · SYNTHETIC DATA ONLY</div>
+          <h2>{report.dataset.name}</h2>
+          <p>
+            {report.dataset.documents_evaluated} / {report.dataset.documents_available} documents ·{" "}
+            {report.dataset.qa_questions_evaluated} QA questions · {report.dataset.formats.join(", ")}
+          </p>
+        </div>
+        <span className="status-tag">Run {new Date(report.generated_at).toLocaleString()}</span>
+      </div>
+      <div className="evaluation-config-grid">
+        {(["base", "adapter"] as const).map((name) => (
+          <EvaluationSummary key={name} name={name} configuration={report.configurations[name]} />
+        ))}
+      </div>
+      <div className="evaluation-note">
+        Results describe this synthetic set only and do not establish financial authority or accuracy on private documents.
+        Offline network isolation: {report.offline_network_verification}.
       </div>
     </section>
   );
+}
+
+function EvaluationSummary({
+  name,
+  configuration,
+}: {
+  name: "base" | "adapter";
+  configuration: EvaluationConfiguration;
+}) {
+  const percent = (value: number | null) =>
+    value === null ? "Not measured" : `${(value * 100).toFixed(1)}%`;
+  const seconds = (value: number | null) =>
+    value === null ? "Not measured" : `${value.toFixed(2)} s`;
+  const megabytes = (value: number | null) =>
+    value === null ? "Not measured" : `${value.toFixed(1)} MB`;
+
+  return (
+    <article className="evaluation-config card">
+      <div className="eyebrow">{name === "base" ? "ADAPTER OFF" : "ADAPTER ON"}</div>
+      <h3>{name === "base" ? "Qwen3-VL-4B base" : "Qwen3-VL-4B + released adapter"}</h3>
+      <div className="evaluation-metric-grid">
+        <MetricTile label="Field exact match" value={percent(configuration.field_exact_match.overall.accuracy)} />
+        <MetricTile label="Monetary amount" value={percent(configuration.monetary_amount_accuracy.accuracy)} />
+        <MetricTile label="Date correctness" value={percent(configuration.date_accuracy.accuracy)} />
+        <MetricTile label="Table row completeness" value={percent(configuration.table_completeness.rows.accuracy)} />
+        <MetricTile label="Table column completeness" value={percent(configuration.table_completeness.columns.accuracy)} />
+        <MetricTile label="Table cell completeness" value={percent(configuration.table_completeness.cells.accuracy)} />
+        <MetricTile label="QA exact match" value={percent(configuration.qa.exact_match.accuracy)} />
+        <MetricTile label="QA ANLS" value={percent(configuration.qa.anls_mean)} />
+        <MetricTile label="Median document inference" value={seconds(configuration.latency.median_document_seconds)} />
+        <MetricTile label="Median question inference" value={seconds(configuration.latency.median_question_seconds)} />
+        <MetricTile label="Peak process RAM (sampled)" value={megabytes(configuration.memory.peak_ram_mb)} />
+        <MetricTile label="Peak allocated VRAM" value={megabytes(configuration.memory.peak_vram_mb)} />
+      </div>
+      <h4>Question-type accuracy</h4>
+      <div className="evaluation-type-list">
+        {Object.entries(configuration.qa.by_type).map(([type, score]) => (
+          <div className="detail-row" key={type}>
+            <span>{type}</span>
+            <span>{percent(score.exact_match.accuracy)} · ANLS {percent(score.anls_mean)}</span>
+          </div>
+        ))}
+      </div>
+      <h4>Per-field exact match</h4>
+      <div className="evaluation-type-list">
+        {Object.entries(configuration.field_exact_match.per_field).map(([field, score]) => (
+          <div className="detail-row" key={field}>
+            <span>{field}</span>
+            <span>{score.correct}/{score.total} · {percent(score.accuracy)}</span>
+          </div>
+        ))}
+      </div>
+      <h4>Seeded failure cases</h4>
+      <div className="evaluation-type-list">
+        {Object.entries(configuration.failure_cases).map(([failure, score]) => (
+          <div className="detail-row" key={failure}>
+            <span>{failure.replaceAll("_", " ")} · {score.documents} docs</span>
+            <span>
+              Fields {percent(score.field_exact_match.accuracy)} · QA {percent(score.qa_exact_match.accuracy)} ·
+              Validation {percent(score.validation_detection.accuracy)}
+            </span>
+          </div>
+        ))}
+        {Object.keys(configuration.failure_cases).length === 0 && <span className="muted small">No seeded failure cases in this run.</span>}
+      </div>
+    </article>
+  );
+}
+
+function MetricTile({ label, value }: { label: string; value: string }) {
+  return <div className="metric-tile"><span>{label}</span><strong>{value}</strong></div>;
 }
 
 function ConfigScreen({

@@ -146,40 +146,97 @@ class ModelRuntime:
                     self._pipeline.max_pixels = self.max_pixels
         return self._pipeline
 
-    def answer(self, images: Any, question: str, use_adapter: bool = True) -> dict[str, Any]:
-        pipeline = self._get_pipeline()
+    @staticmethod
+    def _current_rss_mb() -> float | None:
+        status_path = Path("/proc/self/status")
+        if not status_path.is_file():
+            return None
+        for line in status_path.read_text(encoding="ascii").splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024
+        return None
+
+    def _run_inference(self, operation: Callable[[], Any]) -> tuple[Any, dict[str, float | None]]:
         start = time.perf_counter()
         with self._inference_lock:
-            answer = pipeline.answer(
+            stop_sampling = threading.Event()
+            peak_ram = [self._current_rss_mb()]
+
+            def sample_rss() -> None:
+                while not stop_sampling.wait(0.01):
+                    current = self._current_rss_mb()
+                    if current is not None:
+                        peak_ram[0] = max(peak_ram[0] or current, current)
+
+            sampler = (
+                threading.Thread(target=sample_rss, daemon=True)
+                if peak_ram[0] is not None
+                else None
+            )
+            cuda = None
+            try:
+                import torch
+
+                if torch.cuda.is_available():
+                    torch.cuda.reset_peak_memory_stats()
+                    cuda = torch
+            except ImportError:
+                pass
+
+            if sampler is not None:
+                sampler.start()
+            try:
+                result = operation()
+            finally:
+                stop_sampling.set()
+                if sampler is not None:
+                    sampler.join()
+                current = self._current_rss_mb()
+                if current is not None:
+                    peak_ram[0] = max(peak_ram[0] or current, current)
+
+            peak_vram = None
+            if cuda is not None:
+                cuda.cuda.synchronize()
+                peak_vram = cuda.cuda.max_memory_allocated() / (1024 * 1024)
+            return result, {
+                "response_time_seconds": time.perf_counter() - start,
+                "peak_ram_mb": peak_ram[0],
+                "peak_vram_mb": peak_vram,
+            }
+
+    def answer(self, images: Any, question: str, use_adapter: bool = True) -> dict[str, Any]:
+        answer, measurements = self._run_inference(
+            lambda: self._get_pipeline().answer(
                 images,
                 question,
                 use_adapter=use_adapter,
                 max_new_tokens=self.max_new_tokens,
             )
+        )
         return {
             "answer": answer,
-            "response_time_seconds": time.perf_counter() - start,
+            **measurements,
             "use_adapter": use_adapter,
         }
 
     def extract_json(self, images: Any, use_adapter: bool = True) -> dict[str, Any]:
-        pipeline = self._get_pipeline()
         prompt = (
             "Extract vendor, date, invoice number, currency, subtotal, tax, total and "
             f"line items. Use this JSON schema exactly: {EXTRACTION_SCHEMA}"
         )
-        start = time.perf_counter()
-        with self._inference_lock:
-            raw = pipeline.answer(
+        raw, measurements = self._run_inference(
+            lambda: self._get_pipeline().answer(
                 images,
                 prompt,
                 use_adapter=use_adapter,
                 system_prompt=JSON_EXTRACTION_SYSTEM_PROMPT,
                 max_new_tokens=EXTRACTION_MAX_NEW_TOKENS,
             )
+        )
         return {
             "raw_json": raw,
-            "response_time_seconds": time.perf_counter() - start,
+            **measurements,
             "use_adapter": use_adapter,
         }
 
@@ -190,23 +247,22 @@ class ModelRuntime:
         return {"base": base, "adapter": adapted}
 
     def extract_table_json(self, images: Any, use_adapter: bool = True) -> dict[str, Any]:
-        pipeline = self._get_pipeline()
         prompt = (
             'Extract the financial table as JSON using {"headers": [], "rows": [], '
             '"units": null, "missing_cells": []}. Preserve values exactly; use null '
             "for unreadable cells."
         )
-        start = time.perf_counter()
-        with self._inference_lock:
-            raw = pipeline.answer(
+        raw, measurements = self._run_inference(
+            lambda: self._get_pipeline().answer(
                 images,
                 prompt,
                 use_adapter=use_adapter,
                 system_prompt=TABLE_EXTRACTION_SYSTEM_PROMPT,
                 max_new_tokens=TABLE_EXTRACTION_MAX_NEW_TOKENS,
             )
+        )
         return {
             "raw_json": raw,
-            "response_time_seconds": time.perf_counter() - start,
+            **measurements,
             "use_adapter": use_adapter,
         }

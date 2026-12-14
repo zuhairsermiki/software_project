@@ -49,6 +49,8 @@ class ModelRuntimeTests(unittest.TestCase):
         self.assertEqual([True], loads)
         self.assertIn("answer", result)
         self.assertGreaterEqual(result["response_time_seconds"], 0)
+        self.assertIn("peak_ram_mb", result)
+        self.assertIn("peak_vram_mb", result)
         self.assertEqual(
             (
                 "What is the total?",

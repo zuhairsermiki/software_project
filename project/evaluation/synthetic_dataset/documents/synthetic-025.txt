@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Alpha
+1 Example Way, Sample City
+Invoice number: SYN-2027-0025
+Date: 2025-01-21
+Currency: USD
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Copy paper | 2 | 82.67 | 165.34
+Document folders | 3 | 84.16 | 252.48
+Ink cartridge | 1 | 12.41 | 12.41
+
+Subtotal: USD 430.23
+Tax: 34.42
+TOTAL DUE: USD 464.65
+Synthetic evaluation sample; no real supplier or transaction.

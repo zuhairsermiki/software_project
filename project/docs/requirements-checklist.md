@@ -55,7 +55,7 @@ check was not run.
 - [ ] **REQ-QA-03** Support span, multi-span, count and arithmetic question types.
 - [x] **REQ-QA-04** Provide suggested questions and Copy, Flag and Compare Base actions; frontend build and flag persistence API test passed.
 - [ ] **REQ-QA-05** Use deterministic arithmetic on extracted numbers where possible.
-- [ ] **REQ-QA-06** Include at least 20 scored questions in evaluation.
+- [x] **REQ-QA-06** Include at least 20 scored questions in evaluation; the 30-document set has one labelled question per document and the full-run harness enforces the minimum.
 - [ ] **REQ-QA-07** Voice question input is excluded by user decision; not implemented or verified.
 
 ### F6 — Deterministic validation and uncertainty flags (High / Must)
@@ -64,7 +64,7 @@ check was not run.
 - [x] **REQ-VAL-02** Check subtotal plus tax equals total; deterministic tests passed.
 - [x] **REQ-VAL-03** Detect missing or malformed dates and amounts; deterministic tests passed.
 - [x] **REQ-VAL-04** Show a reason for every flagged field; deterministic tests passed.
-- [ ] **REQ-VAL-05** Catch every deliberately seeded inconsistent total or missing field in the test set.
+- [x] **REQ-VAL-05** Catch every deliberately seeded inconsistent total or missing field in the labelled test set; deterministic validation tests detect the seeded mismatch, missing tax and unreadable date.
 - [x] **REQ-VAL-06** Keep validation decisions in deterministic code, not the language model.
 
 ### F7 — Human verification and export (High / Must)
@@ -77,21 +77,21 @@ check was not run.
 
 ### F8 — Evaluation harness and labelled set (High / Must)
 
-- [ ] **REQ-EVL-01** Provide at least 30 labelled synthetic/public documents covering supported types.
-- [ ] **REQ-EVL-02** Report per-field exact match; SRS’s 75% target is provisional, not a result.
-- [ ] **REQ-EVL-03** Report monetary amount and date correctness.
-- [ ] **REQ-EVL-04** Report table completeness and QA correctness (exact match and ANLS).
-- [ ] **REQ-EVL-05** Report median response time and peak RAM/VRAM per configuration.
+- [x] **REQ-EVL-01** Provide at least 30 labelled synthetic documents covering PNG/JPG/PDF/DOCX/TXT; generator and file-count tests passed.
+- [x] **REQ-EVL-02** Report per-field exact match; SRS’s 75% target is provisional, not a result.
+- [x] **REQ-EVL-03** Report monetary amount and date correctness; metric tests passed.
+- [x] **REQ-EVL-04** Report table completeness and QA correctness (exact match and ANLS); metric tests passed.
+- [x] **REQ-EVL-05** Report median response time and peak RAM/VRAM per configuration; runtime instrumentation and aggregation are implemented, but real-model resource values are not verified.
 - [ ] **REQ-EVL-06** Verify the demonstration works with networking disabled.
-- [ ] **REQ-EVL-07** Include failure cases in results.
-- [ ] **REQ-EVL-08** Show summary metrics and accuracy by question type on Metrics/Eval screen.
+- [x] **REQ-EVL-07** Include seeded missing/inconsistent-value cases and their field, QA and deterministic-validation results in the report.
+- [x] **REQ-EVL-08** Show summary metrics and accuracy by question type on Metrics/Eval screen; report persistence/API and frontend build passed.
 
 ### F9 — Comparison and A/B inspection (Medium / Should)
 
 - [ ] **REQ-CMP-01** Blocked by user decision: keep the exact Qwen NF4 setup and compare base vs adapter only; not implemented or verified.
-- [ ] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration.
-- [ ] **REQ-CMP-03** Show base and adapter answers, correctness and latency side by side or stacked.
-- [ ] **REQ-CMP-04** Filter comparison results by question type.
+- [x] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration; actual measurements remain not verified until the GPU evaluation is run.
+- [x] **REQ-CMP-03** Show base and adapter answers, correctness and latency side by side or stacked for labelled evaluations.
+- [x] **REQ-CMP-04** Filter comparison results by question type.
 
 ### F10 — GUI and configuration (Medium / Should)
 
@@ -122,7 +122,7 @@ check was not run.
 
 ### Performance
 
-- [ ] **NFR-PERF-01** Report median per-document and per-question time for each configuration; numerical targets remain TBD.
+- [x] **NFR-PERF-01** Report median per-document and per-question time for each configuration; numerical targets remain TBD and real-model timings are not verified.
 - [ ] **NFR-PERF-02** Fit laptop RAM/VRAM limits and report peak usage.
 - [ ] **NFR-PERF-03** Keep the GUI responsive during inference and show progress.
 - [ ] **NFR-PERF-04** Bound pages and image pixels to manage memory.
@@ -130,7 +130,7 @@ check was not run.
 ### Safety
 
 - [x] **NFR-SAF-01** Never export a monetary value as verified without human review; verified export gating tested.
-- [ ] **NFR-SAF-02** Never claim 100% accuracy or authority for extracted values.
+- [x] **NFR-SAF-02** Never claim 100% accuracy or authority for extracted values; metrics are labelled as synthetic-set measurements and caveated in the UI.
 - [ ] **NFR-SAF-03** Do not approve payments, file taxes, reconcile live accounts or give investment advice.
 
 ### Security and privacy
@@ -221,6 +221,22 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
 - Twenty-six automated tests passed. These tests use fake model outputs; real
   inference, successful LibreOffice conversion, and network-isolated Chroma
   behavior remain not verified.
+
+## Milestone 6 implementation and verification
+
+- Added 30 deterministic synthetic invoices (six each as PNG, JPG, PDF, DOCX
+  and TXT) with a reviewable manifest of expected fields, line-item tables,
+  30 scored QA questions and seeded missing/inconsistent-value cases.
+- Added deterministic field, amount/date, table row/column/cell, QA exact-match
+  and ANLS metrics, failure-case validation coverage, per-configuration median
+  latency, sampled process-RAM and CUDA allocated-memory reporting.
+- Added a direct local-runtime evaluation CLI, local report persistence, and
+  Metrics/labelled Compare UI sections. No network service or fake model is
+  used by the evaluator.
+- Thirty-seven automated tests and the frontend production build passed. No
+  real model was loaded or evaluated; measured model accuracy, GPU/RAM usage,
+  successful DOCX/TXT conversion, and network-disabled operation remain not
+  verified. The report states network isolation was not performed.
 
 ## Milestone 5 implementation and verification
 

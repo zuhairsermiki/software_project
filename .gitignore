@@ -6,6 +6,7 @@
 
 project/frontend/dist/
 *.tsbuildinfo
+project/evaluation/results/
 .venv/
 node_modules/
 __pycache__/

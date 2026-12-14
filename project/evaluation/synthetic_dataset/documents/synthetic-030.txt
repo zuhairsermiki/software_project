@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Foxtrot
+1 Example Way, Sample City
+Invoice number: SYN-2027-0030
+Date: 2025-06-09
+Currency: CAD
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Archive boxes | 1 | 15.15 | 15.15
+Binder clips | 2 | 12.22 | 24.44
+Printer toner | 3 | 91.34 | 274.02
+
+Subtotal: CAD 313.61
+Tax: not separately shown
+TOTAL DUE: CAD 313.61
+Synthetic evaluation sample; no real supplier or transaction.

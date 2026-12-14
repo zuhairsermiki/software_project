@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Echo
+1 Example Way, Sample City
+Invoice number: SYN-2025-0005
+Date: 2025-05-15
+Currency: USD
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Desk notebooks | 3 | 21.97 | 65.91
+Archive boxes | 1 | 54.54 | 54.54
+Binder clips | 2 | 10.14 | 20.28
+
+Subtotal: USD 140.73
+Tax: 11.26
+TOTAL DUE: USD 151.99
+Synthetic evaluation sample; no real supplier or transaction.

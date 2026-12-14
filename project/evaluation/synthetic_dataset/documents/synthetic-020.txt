@@ -1,0 +1,17 @@
+SYNTHETIC TEST DOCUMENT - NOT FOR PAYMENT
+INVOICE
+Synthetic Vendor Bravo
+1 Example Way, Sample City
+Invoice number: SYN-2026-0020
+Date: 2025-08-06
+Currency: GBP
+
+DESCRIPTION | QTY | UNIT PRICE | AMOUNT
+Shipping labels | 3 | 21.76 | 65.28
+Desk notebooks | 1 | 19.04 | 19.04
+Archive boxes | 2 | 58.47 | 116.94
+
+Subtotal: GBP 201.26
+Tax: not separately shown
+TOTAL DUE: GBP 201.26
+Synthetic evaluation sample; no real supplier or transaction.
