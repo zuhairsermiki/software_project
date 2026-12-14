@@ -1,4 +1,4 @@
-FROM pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime
+FROM python:3.11-slim-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -20,6 +20,9 @@ RUN apt-get update \
 COPY project/requirements.txt project/requirements.txt
 COPY project/model/requirements.txt project/model/requirements.txt
 RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir \
+        --extra-index-url https://download.pytorch.org/whl/cpu \
+        "torch==2.6.0+cpu" \
     && python -m pip install --no-cache-dir \
         -r project/requirements.txt \
         -r project/model/requirements.txt

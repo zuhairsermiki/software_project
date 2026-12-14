@@ -52,8 +52,10 @@ def encode_prompt(processor, images, question, max_pixels, system_prompt=SYSTEM)
                                          tokenize=False, add_generation_prompt=True)
     return processor(text=[text], images=images, return_tensors="pt")
 
-def load_base(model_id, device=0, max_pixels=MAX_PIXELS):
+def load_base(model_id, device=None, max_pixels=MAX_PIXELS):
     from transformers import AutoModelForImageTextToText, AutoProcessor, BitsAndBytesConfig
+    if device is None:
+        device = 0 if torch.cuda.is_available() else "cpu"
     processor = AutoProcessor.from_pretrained(model_id)
     processor.image_processor.size = {"shortest_edge": 256 * 32 * 32, "longest_edge": max_pixels}
     quant = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",

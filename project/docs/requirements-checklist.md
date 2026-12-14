@@ -3,7 +3,7 @@
 Source: `Local_Finance_Document_Assistant_Srs Final.docx`, version 1.0.
 This checklist is updated as milestones are completed. A checked item has an
 implementation and focused automated test where feasible; an explicit
-“not verified” note means the real-model, GPU, offline, or other environment
+“not verified” note means the real-model, CPU/GPU, offline, or other environment
 check was not run.
 
 ## Functional requirements
@@ -29,7 +29,7 @@ check was not run.
 - [ ] **REQ-INF-05** Support configurable `max_new_tokens` and greedy decoding.
 - [x] **REQ-INF-06** Runtime exposes the adapter toggle; fake-model test passed, real-model state not verified.
 - [ ] **REQ-INF-07** Record per-request time and peak RAM/VRAM per model configuration.
-- [x] **REQ-INF-08** Existing pipeline config specifies Qwen/Qwen3-VL-4B-Instruct in NF4 with double quantisation and float16 compute; GPU load not verified.
+- [x] **REQ-INF-08** Pipeline specifies Qwen/Qwen3-VL-4B-Instruct in NF4 with double quantisation and float16 compute; CPU/GPU real-model loading not verified.
 - [x] **REQ-INF-09** Load lazily on first use and reuse the model; fake-loader tests passed.
 - [x] **REQ-INF-10** Loader registers the pickle’s expected `distill_pipeline.DocQAPipeline` module path; actual pickle deserialization not verified here.
 
@@ -89,7 +89,7 @@ check was not run.
 ### F9 — Comparison and A/B inspection (Medium / Should)
 
 - [ ] **REQ-CMP-01** Blocked by user decision: keep the exact Qwen NF4 setup and compare base vs adapter only; not implemented or verified.
-- [x] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration; actual measurements remain not verified until the GPU evaluation is run.
+- [x] **REQ-CMP-02** Report accuracy, latency and memory trade-offs per configuration; actual measurements remain not verified until CPU/GPU evaluation is run.
 - [x] **REQ-CMP-03** Show base and adapter answers, correctness and latency side by side or stacked for labelled evaluations.
 - [x] **REQ-CMP-04** Filter comparison results by question type.
 
@@ -167,7 +167,7 @@ check was not run.
 | TBD-04 | SRS allows proof-of-concept model substitution. | Fixed Qwen3-VL-4B-Instruct NF4 model; resolved. |
 | TBD-05 | Mobile-shaped wireframes conflict with desktop product scope. | User requires a normal desktop web layout; resolved. |
 | TBD-06 | Wireframe accuracy figures are illustrative. | Use measured results only; label unmeasured outcomes not verified. |
-| TBD-07 | Numerical performance targets await proof of concept. | No GPU in this Codespace; report measured values only and leave target TBD. |
+| TBD-07 | Numerical performance targets await proof of concept. | Real CPU/GPU performance has not been measured; report only measured values and leave the target TBD. |
 | TBD-08 | Product name differs across source artefacts. | Use “Local Finance Document Assistant” from the user's fixed description. |
 | TBD-09 | CLI review Must vs GUI Should priority is unclear. | User explicitly requires command-line and UI review; both are in scope. |
 | TBD-10 | Gemini/cloud training diagrams conflict with local-by-default scope. | User forbids Gemini and retraining and requires offline operation after download; do not invoke cloud services. |
@@ -196,7 +196,7 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
 - The Q&A system prompt remains unchanged. JSON extraction has a separate prompt
   and a 512-token limit; adapter-off/on timings are returned for comparison.
 - Six automated tests passed with a clearly labelled fake pipeline. No real
-  model was loaded; GPU inference and full pickle deserialization are not verified.
+  model was loaded; CPU/GPU inference and full pickle deserialization are not verified.
 
 ## Milestone 3 implementation and verification
 
@@ -234,7 +234,7 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
   Metrics/labelled Compare UI sections. No network service or fake model is
   used by the evaluator.
 - Thirty-seven automated tests and the frontend production build passed. No
-  real model was loaded or evaluated; measured model accuracy, GPU/RAM usage,
+  real model was loaded or evaluated; measured model accuracy, CPU/GPU RAM usage,
   successful DOCX/TXT conversion, and network-disabled operation remain not
   verified. The report states network isolation was not performed.
 
@@ -252,15 +252,32 @@ The required web UI, Transformers runtime and ChromaDB deviations must be record
 
 ## Milestone 7 implementation and verification
 
-- Added backend and frontend Docker images, Compose GPU access, loopback-only
+- Added backend and frontend Docker images, loopback-only
   host ports, internal runtime networking, an opt-in model-download profile,
   persistent volumes, and backend/frontend health checks.
 - Installed LibreOffice in the backend image at build time; no runtime package
   installation is used. Added Docker setup, local/offline operation, and
-  GPU-machine verification commands to the README.
+  Windows CPU startup and evaluation commands to the README.
 - Both images built successfully; Compose configuration validated. In a
   temporary internal Docker network, the backend health endpoint and frontend
   `/api/health` proxy passed, and DOCX/TXT conversion plus PDF rendering passed.
 - Backend tests and frontend production build passed. GPU access/inference,
   outbound denial from runtime containers, and network-disabled model
   inference remain not verified in this Codespace.
+
+## Windows CPU runtime follow-up
+
+- Removed the mandatory Compose GPU request and added automatic CPU selection
+  when CUDA is unavailable. The adapter, NF4 double quantization and float16
+  compute configuration are unchanged.
+- Switched the backend image to CPU-only PyTorch and raised the bitsandbytes
+  minimum to the stable release with CPU NF4 support. Windows use is through
+  Docker Desktop's WSL2 Linux-container backend; LibreOffice remains in the
+  image for DOCX/TXT import.
+- A fake-runtime test covers CPU device selection and verifies the required
+  quantization settings. Real CPU model loading, RAM use and response time
+  remain not verified; no real model was loaded in this Codespace.
+- The CPU backend image built successfully; PyTorch reported CUDA unavailable,
+  a synthetic bitsandbytes NF4 CPU forward pass passed, and the backend health
+  endpoint responded. Windows Docker Desktop/WSL2 operation and full model
+  inference remain not verified.

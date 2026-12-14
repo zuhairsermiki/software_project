@@ -12,36 +12,53 @@ substitute the model.
 
 ## Requirements
 
-- Docker Engine with Docker Compose v2.30 or later.
-- NVIDIA driver and NVIDIA Container Toolkit configured for Docker.
-- A CUDA-capable GPU with sufficient memory for the fixed model.
-- Internet access only for the initial image build and model download. Runtime
+- Windows 10/11 with Docker Desktop using its WSL2 Linux-container backend,
+  or Linux with Docker Engine and Compose v2.30 or later.
+- A 64-bit x86 CPU with AVX2 support. No NVIDIA GPU, CUDA toolkit, or Linux
+  host installation is required.
+- 16 GB RAM or more is recommended for CPU inference; actual peak memory and
+  response time have not been measured.
+- Internet access for the initial image build and model download. Runtime
   application containers have no outbound network access.
 
-## First-time setup and offline runtime
+## Run locally on Windows
 
-Build the application images first. Image building installs Python/Node
-dependencies and LibreOffice; it does not download the model or include model
-artifacts:
+Install Docker Desktop, enable its WSL2 backend, and open PowerShell. Clone the
+repository if it is not already on your PC:
 
-```bash
+```powershell
+git clone https://github.com/zuhairsermiki/software_project.git
+Set-Location software_project
+```
+
+Build the CPU-only backend and frontend images. This installs CPU PyTorch,
+bitsandbytes' CPU backend, and LibreOffice inside the backend image; it does
+not download model weights:
+
+```powershell
 docker compose build
 ```
 
-Download and verify the release adapter and download the base model into
-persistent Docker volumes:
+Check that the backend container is using CPU PyTorch:
 
-```bash
+```powershell
+docker compose run --rm --no-deps backend python -c "import torch; assert not torch.cuda.is_available(); print('CPU runtime ready; threads:', torch.get_num_threads())"
+```
+
+Download and verify the release adapter and base model. This is a one-time,
+large download; model files are stored in persistent Docker volumes:
+
+```powershell
 docker compose --profile download run --rm downloader
 ```
 
 The downloader calls `project/model/download_model.py`; the release pipeline
 is checked against its pinned SHA-256 before it is saved. Then start the app:
 
-```bash
+```powershell
 docker compose up -d
 docker compose ps
-curl --fail http://127.0.0.1:8000/api/health
+Invoke-RestMethod http://127.0.0.1:8000/api/health
 ```
 
 Open the UI at <http://127.0.0.1:5173>. The API is at
@@ -51,30 +68,29 @@ network, and the backend sets Hugging Face/Transformers offline flags and
 disables telemetry. ChromaDB uses local persistence without an embedding
 download.
 
-The backend and frontend images were built and smoke-tested in this Codespace.
-The backend health endpoint and frontend-to-backend proxy responded on an
-internal Docker network, and DOCX/TXT conversion and PDF rendering succeeded
-with the image's LibreOffice. GPU inference and denied outbound connectivity
-from the running application containers remain not verified here.
+The same Qwen model and 4-bit NF4/double-quantization/float16 configuration
+are used on CPU; the pipeline selects CPU when CUDA is unavailable. CPU
+inference may be very slow. Docker Desktop runs the Linux containers through
+WSL2, so neither Linux nor LibreOffice needs to be installed directly on
+Windows.
 
 `finance_data`, `model_artifacts` and `model_cache` are persistent Docker
 volumes. `docker compose down` stops containers but preserves these volumes.
 Uploaded files, history, reviews, exports and evaluation reports stay in the
 local `finance_data` volume.
 
-## Verify GPU inference and evaluate
+## Verify CPU inference and evaluate
 
-These commands are for the GPU machine after initial setup; they were not run
-in the no-GPU Codespace:
+The first command verifies CPU-only operation. A one-document evaluation
+exercises real inference with the adapter off and on; it may take a long time
+on CPU:
 
-```bash
-docker compose exec backend python -c "import torch; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(0))"
-docker compose exec backend python -m project.evaluation.evaluate --limit 20
+```powershell
+docker compose exec backend python -c "import torch; assert not torch.cuda.is_available(); print('CPU:', torch.get_num_threads(), 'threads')"
+docker compose exec backend python -m project.evaluation.evaluate --limit 1
 ```
 
-The first command checks the container can see its GPU. The second runs field,
-table and QA inference with the adapter off and on across all five supported
-formats. A full labelled-set run is:
+A full labelled-set run (also slow on CPU) is:
 
 ```bash
 docker compose exec backend python -m project.evaluation.evaluate
@@ -89,8 +105,8 @@ Regenerate it deterministically with
 
 The evaluation harness reports process RAM sampled during inference and
 PyTorch allocated VRAM peaks. `null` means a measurement was unavailable, not
-zero. The harness does not itself prove network isolation; the Docker network
-configuration is the isolation mechanism.
+zero; CPU runs report no CUDA VRAM. The harness does not itself prove network
+isolation; the Docker network configuration is the isolation mechanism.
 
 ## Human review
 
@@ -114,17 +130,17 @@ unreviewed extraction as authoritative bookkeeping data.
 cd project/frontend && npm ci && npm run build
 ```
 
-Docker builds install LibreOffice in the image. No runtime `apt-get` or
-network-based package installation is performed by the application.
+Docker builds install LibreOffice and CPU PyTorch in the image. No runtime
+package installation is performed by the application.
 
 ## Privacy and limitations
 
 Local processing does not protect documents on an infected, compromised or
 shared device. Keep the host account and storage secure. The evaluation set is
 fabricated; its scores do not establish accuracy on private or real financial
-documents. No real-model inference or GPU evaluation has been verified in
-this Codespace. Training, Gemini and cloud inference are not used; the training
-notebook was not read or modified.
+documents. No real-model inference has been verified in this Codespace; CPU
+speed and peak memory are not measured yet. Training, Gemini and cloud
+inference are not used; the training notebook was not read or modified.
 
 See [the requirements checklist](project/docs/requirements-checklist.md) and
 [documented deviations](project/docs/deviations.md).
